@@ -17,6 +17,7 @@ export const prefixed = (name) => need('TOPIC_PREFIX') + name;
 export const TOPICS = {
   raw: prefixed('ais140.raw.v1'),
   events: prefixed('events.v1'),
+  zoned: prefixed('zoned.v1'),
   dlq: prefixed('dlq.v1'),
   state: prefixed('brake.state.v1'),
   fleetAlerts: prefixed('alerts.fleet.v1'),

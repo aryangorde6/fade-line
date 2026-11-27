@@ -12,6 +12,7 @@ Built for Configure 2026 (team CFG-T8UB). Work in progress: this README is fille
 - [x] Truck simulator v0 and Kafka producer (`MODE=sim`)
 - [x] Parser stage: raw sentences to typed events keyed by IMEI, bad rows to the dead-letter topic (`MODE=parser`)
 - [ ] Condense apps: sim, parser, zone, twin, rules, out (one image, `MODE` switch)
+- [x] Zone stage (`MODE=zone`: chainage and zone on the corridor) and brake twin (`MODE=twin`: four temperature tracks per truck, projection to the bottom, fade point, advisory speed; rebuilt by replay on restart)
 - [x] Output stage (`MODE=out`: topics to the backend) and backend (`MODE=web`: `/ingest` behind a bearer token, live `/stream` over Server-Sent Events, a pipe-check page)
 - [ ] Dashboard (the hero screen)
 

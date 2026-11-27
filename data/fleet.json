@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "note": "Simulated fleet master with made-up identifiers (MH00 is not a real RTO code). mass_kg is the declared laden mass; a weigh-in-motion feed would replace it. engine_brake_kw is the rated engine braking in gear; wheel_ends counts braked wheel-ends; condition scales K2 (1 = brakes in order).",
+  "trucks": [
+    { "imei": "860000000000017", "reg_no": "MH00AA0001", "label": "A", "desc": "30 t five-axle tractor-semi-trailer", "mass_kg": 30000, "engine_brake_kw": 30, "wheel_ends": 10, "condition": 1 },
+    { "imei": "860000000000025", "reg_no": "MH00AA0002", "label": "B", "desc": "49 t five-axle tractor-semi-trailer (3-S2, legal maximum)", "mass_kg": 49000, "engine_brake_kw": 30, "wheel_ends": 10, "condition": 1 },
+    { "imei": "860000000000033", "reg_no": "MH00AA0003", "label": "C", "desc": "40 t five-axle tractor-semi-trailer", "mass_kg": 40000, "engine_brake_kw": 30, "wheel_ends": 10, "condition": 1 }
+  ]
+}

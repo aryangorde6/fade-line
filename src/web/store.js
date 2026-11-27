@@ -10,7 +10,8 @@ const MAX_ALERTS = { alert: 100, police: 50 };
 
 function dedupeKey(kind, key, v) {
   if (kind === 'event') return `e|${v.device_id}|${v.frame_no}|${v.packet_type}|${v.event_ts}`;
-  if (kind === 'state') return `s|${v.device_id}|${v.seq ?? v.event_ts}`;
+  // Keyed by the fix, not by seq, so a twin that restarts and replays is deduped too.
+  if (kind === 'state') return `s|${v.device_id}|${v.event_ts}|${v.packet_type ?? ''}|${v.late ? 1 : 0}`;
   return `${kind}|${v.episode_id ?? `${key}|${v.event_ts}`}`;
 }
 
