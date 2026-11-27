@@ -126,7 +126,7 @@ export function createServer({ token, publicDir, maxClients = 200, heartbeatMs =
     }
     if (pathname === '/stream' && req.method === 'GET') return stream(req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'GET only');
-    if (pathname === '/healthz') return sendJson(res, 200, { ok: true, viewers: clients.size, trucks: store.size(), ...stats });
+    if (pathname === '/health') return sendJson(res, 200, { ok: true, viewers: clients.size, trucks: store.size(), ...stats });
     return serveStatic(req, res, pathname);
   }
 

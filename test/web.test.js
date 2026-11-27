@@ -119,7 +119,7 @@ test('the page is served with a content security policy, and nothing outside pub
 });
 
 test('health reports counts', async () => {
-  const h = await (await fetch(`${base}/healthz`)).json();
+  const h = await (await fetch(`${base}/health`)).json();
   assert.equal(h.ok, true);
   assert.ok(h.accepted >= 1);
 });
