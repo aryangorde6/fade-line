@@ -5,6 +5,7 @@ if (existsSync('.env')) process.loadEnvFile('.env'); // local runs; Condense set
 
 const MODES = {
   sim: () => import('./modes/sim.js'),
+  parser: () => import('./modes/parser.js'),
 };
 
 const mode = process.env.MODE;

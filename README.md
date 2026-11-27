@@ -10,6 +10,7 @@ Built for Configure 2026 (team CFG-T8UB). Work in progress: this README is fille
 - [x] AIS-140 `$,NRM` sentence parser and formatter with tests
 - [x] Corridor profile: Mumbai-Pune Expressway descent past the Adoshi tunnel (12.7 km, 494 m drop; `tools/build-corridor.js`)
 - [x] Truck simulator v0 and Kafka producer (`MODE=sim`)
+- [x] Parser stage: raw sentences to typed events keyed by IMEI, bad rows to the dead-letter topic (`MODE=parser`)
 - [ ] Condense apps: sim, parser, zone, twin, rules, out (one image, `MODE` switch)
 - [ ] Backend and dashboard
 
@@ -27,7 +28,8 @@ npm test
 ```bash
 cp .env.example .env   # then fill in the Kafka values
 node tools/create-topics.js
-SPEEDUP=10 MODE=sim node src/app.js
+SPEEDUP=10 MODE=sim node src/app.js   # terminal 1: one truck down the descent
+MODE=parser node src/app.js           # terminal 2: typed events and DLQ
 ```
 
 ## Physics
