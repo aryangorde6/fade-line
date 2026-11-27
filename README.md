@@ -9,7 +9,7 @@ Built for Configure 2026 (team CFG-T8UB). Work in progress: this README is fille
 - [x] Brake model (GSRS, two published calibrations) with oracle tests
 - [x] AIS-140 `$,NRM` sentence parser and formatter with tests
 - [x] Corridor profile: Mumbai-Pune Expressway descent past the Adoshi tunnel (12.7 km, 494 m drop; `tools/build-corridor.js`)
-- [x] Truck simulator v0 and Kafka producer (`MODE=sim`)
+- [x] Truck simulator v1 and Kafka producer (`MODE=sim`): three demo trucks from `config/demo.json`, an ignition-off event packet, GPS loss in the tunnel
 - [x] Parser stage: raw sentences to typed events keyed by IMEI, bad rows to the dead-letter topic (`MODE=parser`)
 - [ ] Condense apps: sim, parser, zone, twin, rules, out (one image, `MODE` switch)
 - [x] Zone stage (`MODE=zone`: chainage and zone on the corridor) and brake twin (`MODE=twin`: four temperature tracks per truck, projection to the bottom, fade point, advisory speed; rebuilt by replay on restart)
@@ -31,7 +31,7 @@ npm test
 ```bash
 cp .env.example .env   # then fill in the Kafka values
 node tools/create-topics.js
-SPEEDUP=10 MODE=sim node src/app.js   # terminal 1: one truck down the descent
+SPEEDUP=10 MODE=sim node src/app.js   # terminal 1: the three demo trucks, 10x
 MODE=parser node src/app.js           # terminal 2: typed events and DLQ
 ```
 
@@ -78,7 +78,7 @@ Copy `.env.example` to `.env` and fill it in. Never commit `.env`. Every Kafka t
 | `INGEST_URL`, `INGEST_TOKEN` | out, web | backend URL and the shared bearer token (32+ characters) |
 | `RULES_JSON` | rules | the whole rules object, replacing `config/rules.json` without a rebuild |
 | `OUT_TOPICS`, `OUT_GROUP` | out | which topics to forward (default all four) and the consumer group suffix |
-| `SIM_IMEI`, `SIM_REG`, `SIM_SPEED_KMH`, `SIM_CADENCE_S`, `SPEEDUP` | sim | the simulated truck |
+| `SIM_PLAN_JSON`, `SIM_LOOP`, `SPEEDUP` | sim | the run (replaces `config/demo.json`), repeat it, play faster |
 | `PORT` | web | set by Cloud Run |
 
 ## Licence

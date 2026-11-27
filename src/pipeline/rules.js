@@ -12,6 +12,7 @@ export function loadRules(fileJson, env = process.env) {
   const cfg = env.RULES_JSON ? JSON.parse(env.RULES_JSON) : fileJson;
   for (const k of ['engine_off', 'fade_risk', 'overspeed']) if (!cfg[k]) throw new Error(`rules: missing ${k}`);
   if (!(cfg.fade_limit_f > 0) || !Array.isArray(cfg.zones)) throw new Error('rules: fade_limit_f and zones are required');
+  if (!['safe_kmh', 'safe_upd_kmh'].includes(cfg.overspeed.against)) throw new Error('rules: overspeed.against must be safe_kmh or safe_upd_kmh');
   return cfg;
 }
 
@@ -26,7 +27,8 @@ function message(rule, s, cfg, lengthLeft) {
     return `Brakes projected past ${cfg.fade_limit_f} °F under both calibrations, ${at}. `
       + (s.safe_kmh > 0 ? `Slow to ${s.safe_kmh} km/h.` : 'Stop at the next lay-by and let the brakes cool.');
   }
-  return `${Math.round(s.speed_kmh)} km/h against a safe ${s.safe_kmh} km/h for this truck's brake heat. Slow to ${s.safe_kmh} km/h.`;
+  return `${Math.round(s.speed_kmh)} km/h: faster than even the optimistic calibration allows for this truck's brake heat `
+    + `(${s[cfg.overspeed.against]} km/h). Slow to ${s.safe_kmh} km/h.`;
 }
 
 export function createRules(cfg, { corridorLengthM, now = () => Date.now() } = {}) {
@@ -84,9 +86,11 @@ export function createRules(cfg, { corridorLengthM, now = () => Date.now() } = {
     if (fr.enabled && !t.active.FADE_RISK && t.on >= fr.fire_after_fixes) out.push(alert(t, s, 'FADE_RISK', 'FIRING'));
     else if (t.active.FADE_RISK && t.off >= fr.clear_after_fixes) out.push(alert(t, s, 'FADE_RISK', 'CLEARED'));
 
-    // OVERSPEED: faster than the advisory speed (plus tolerance) for for_s seconds of event time.
+    // OVERSPEED: faster than the safe speed named by `against` (plus tolerance)
+    // for for_s seconds of event time.
     const os = cfg.overspeed;
-    const over = Number.isFinite(s.safe_kmh) && s.speed_kmh > s.safe_kmh + os.tolerance_kmh;
+    const limit = s[os.against];
+    const over = Number.isFinite(limit) && s.speed_kmh > limit + os.tolerance_kmh;
     t.overSince = over ? (t.overSince ?? s.event_ts) : null;
     t.underSince = over ? null : (t.underSince ?? s.event_ts);
     if (os.enabled && !t.active.OVERSPEED && over && s.event_ts - t.overSince >= os.for_s * 1000) {

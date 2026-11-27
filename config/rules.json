@@ -1,9 +1,27 @@
 {
   "version": "rules-1",
-  "note": "Policy, not physics. Override on a deployment with the RULES_JSON environment variable (the whole object). Alerts use only live, on-corridor states in these zones, except ENGINE_OFF, which also fires late from history packets with its true event time.",
+  "note": "Policy, not physics. Override on a deployment with the RULES_JSON environment variable (the whole object). Alerts use only live, on-corridor states in these zones, except ENGINE_OFF, which also fires late from history packets with its true event time. OVERSPEED compares against safe_upd_kmh (the speed even the optimistic calibration calls safe), so a card means both calibrations agree; the card still advises the conservative safe_kmh. AMBER (only the conservative calibration crosses) gets no card.",
   "fade_limit_f": 500,
-  "zones": ["descent"],
-  "engine_off": { "enabled": true, "min_speed_kmh": 15, "severity": "critical" },
-  "fade_risk": { "enabled": true, "fire_after_fixes": 2, "clear_after_fixes": 3, "severity": "critical" },
-  "overspeed": { "enabled": true, "tolerance_kmh": 3, "for_s": 20, "clear_s": 20, "severity": "warning" }
+  "zones": [
+    "descent"
+  ],
+  "engine_off": {
+    "enabled": true,
+    "min_speed_kmh": 15,
+    "severity": "critical"
+  },
+  "fade_risk": {
+    "enabled": true,
+    "fire_after_fixes": 2,
+    "clear_after_fixes": 3,
+    "severity": "critical"
+  },
+  "overspeed": {
+    "enabled": true,
+    "against": "safe_upd_kmh",
+    "tolerance_kmh": 3,
+    "for_s": 20,
+    "clear_s": 20,
+    "severity": "warning"
+  }
 }

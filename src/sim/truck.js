@@ -17,14 +17,16 @@ function utcFields(ms) {
   };
 }
 
-export function packetLine(truck, at, { event_ts, speed_kmh, ignition = true, packet_type = 'NR', alert_id = '01', live = true, frame_no, odometer_m }) {
+// gps_fix false = no satellite fix (in a tunnel): the box repeats its last
+// position with speed 0, as trackers do.
+export function packetLine(truck, at, { event_ts, speed_kmh, ignition = true, packet_type = 'NR', alert_id = '01', live = true, gps_fix = true, frame_no, odometer_m }) {
   return formatNrm({
     vendor_id: 'SIMVLT', firmware: '0.1.0', packet_type, alert_id, packet_status: live ? 'L' : 'H',
-    imei: truck.imei, reg_no: truck.reg_no, gps_fix: '1', ...utcFields(event_ts),
+    imei: truck.imei, reg_no: truck.reg_no, gps_fix: gps_fix ? '1' : '0', ...utcFields(event_ts),
     lat: Math.abs(at.lat).toFixed(6), lat_dir: at.lat < 0 ? 'S' : 'N',
     lon: Math.abs(at.lon).toFixed(6), lon_dir: at.lon < 0 ? 'W' : 'E',
-    speed_kmh: speed_kmh.toFixed(1), heading_deg: at.heading_deg.toFixed(1), sats: '14',
-    altitude_m: at.h_m.toFixed(1), pdop: '1.1', hdop: '0.8', operator: 'SIMNET',
+    speed_kmh: speed_kmh.toFixed(1), heading_deg: at.heading_deg.toFixed(1), sats: gps_fix ? '14' : '0',
+    altitude_m: at.h_m.toFixed(1), pdop: gps_fix ? '1.1' : '99.9', hdop: gps_fix ? '0.8' : '99.9', operator: 'SIMNET',
     ignition: ignition ? '1' : '0', main_power: '1', main_input_v: ignition ? '27.8' : '25.1',
     internal_batt_v: '4.1', emergency: '0', tamper: 'C', gsm: '24', mcc: '404', mnc: '90',
     lac: '0', cell_id: '0', ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`nmr${i + 1}`, '0'])),

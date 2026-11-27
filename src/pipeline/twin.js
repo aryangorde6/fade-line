@@ -112,8 +112,10 @@ export function createTwin({ corridor: c, fleet, now = () => Date.now() }) {
     if (!st || st.off || fix.chainage_m < st.last.chainage_m - NEW_RUN_BACK_M) {
       st = start(ev, fix, truck);
       trucks.set(ev.device_id, st);
-    } else if (fix.t_s <= st.last.t_s) {
+    } else if (fix.t_s < st.last.t_s) {
       late = true; // history or reordered: never changes the heat
+    } else if (fix.t_s === st.last.t_s) {
+      st.last.ignition = fix.ignition; // same second (an event packet and a timer packet): no time passed, no heat
     } else {
       // GPS jitter can put a fix slightly behind the last one: no negative distance.
       if (fix.chainage_m < st.last.chainage_m) {

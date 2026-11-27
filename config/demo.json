@@ -1,0 +1,9 @@
+{
+  "note": "The demo run: three trucks from data/fleet.json down the corridor at the posted 40 km/h, 30 s apart. C's ignition goes off at km 1 (coasting with the engine stopped). Every truck loses its GPS fix in the Adoshi tunnel.",
+  "cadence_s": 10,
+  "trucks": [
+    { "imei": "860000000000017", "start_s": 0, "speed_kmh": 40 },
+    { "imei": "860000000000025", "start_s": 30, "speed_kmh": 40 },
+    { "imei": "860000000000033", "start_s": 60, "speed_kmh": 40, "ignition_off_at_m": 1000 }
+  ]
+}

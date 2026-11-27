@@ -99,3 +99,16 @@ test('a new run from the top starts a new descent', () => {
   assert.notEqual(first[0].descent_id, again[0].descent_id);
   assert.equal(again[0].t_now_hi_f, T_TOP_F);
 });
+
+test('an event packet and a timer packet in the same second: both applied, neither late, no heat for zero time', () => {
+  const evs = zoned(C).slice(0, 5);
+  const twin = createTwin({ corridor: c, fleet, now: () => 0 });
+  evs.slice(0, 4).forEach((e) => twin.apply(e));
+  const ifPkt = twin.apply({ ...evs[3], packet_type: 'IF', frame_no: 50, ignition: false });
+  assert.equal(ifPkt.late, false);
+  assert.equal(ifPkt.ignition, false);
+  const next = twin.apply({ ...evs[4], ignition: false });
+  const onRun = createTwin({ corridor: c, fleet, now: () => 0 });
+  const onNext = evs.map((e) => onRun.apply(e)).at(-1);
+  assert.ok(next.t_now_hi_f > onNext.t_now_hi_f, 'the interval after the event runs without engine braking');
+});
