@@ -12,7 +12,7 @@ function dedupeKey(kind, key, v) {
   if (kind === 'event') return `e|${v.device_id}|${v.frame_no}|${v.packet_type}|${v.event_ts}`;
   // Keyed by the fix, not by seq, so a twin that restarts and replays is deduped too.
   if (kind === 'state') return `s|${v.device_id}|${v.event_ts}|${v.packet_type ?? ''}|${v.late ? 1 : 0}`;
-  return `${kind}|${v.episode_id ?? `${key}|${v.event_ts}`}`;
+  return `${kind}|${v.episode_id ?? `${key}|${v.event_ts}`}|${v.state ?? ''}`; // FIRING and CLEARED are both kept
 }
 
 // A record is {kind, key, value}. Returns null if it is acceptable, else why not.

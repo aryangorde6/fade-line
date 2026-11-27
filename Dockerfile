@@ -6,6 +6,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY src ./src
 COPY public ./public
-COPY data/corridor.json ./data/corridor.json
+COPY data/corridor.json data/fleet.json ./data/
+COPY config ./config
 USER node
 CMD ["node", "src/app.js"]

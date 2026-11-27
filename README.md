@@ -13,6 +13,7 @@ Built for Configure 2026 (team CFG-T8UB). Work in progress: this README is fille
 - [x] Parser stage: raw sentences to typed events keyed by IMEI, bad rows to the dead-letter topic (`MODE=parser`)
 - [ ] Condense apps: sim, parser, zone, twin, rules, out (one image, `MODE` switch)
 - [x] Zone stage (`MODE=zone`: chainage and zone on the corridor) and brake twin (`MODE=twin`: four temperature tracks per truck, projection to the bottom, fade point, advisory speed; rebuilt by replay on restart)
+- [x] Rules stage (`MODE=rules`: ENGINE_OFF, FADE_RISK, OVERSPEED from `config/rules.json`, overridable per deployment with `RULES_JSON`; deterministic episode IDs)
 - [x] Output stage (`MODE=out`: topics to the backend) and backend (`MODE=web`: `/ingest` behind a bearer token, live `/stream` over Server-Sent Events, a pipe-check page)
 - [ ] Dashboard (the hero screen)
 
@@ -75,6 +76,7 @@ Copy `.env.example` to `.env` and fill it in. Never commit `.env`. Every Kafka t
 | `TOPIC_PREFIX` | sim, parser, out | team prefix for topics and consumer groups |
 | `MODE` | all | `sim`, `parser`, `out` or `web` |
 | `INGEST_URL`, `INGEST_TOKEN` | out, web | backend URL and the shared bearer token (32+ characters) |
+| `RULES_JSON` | rules | the whole rules object, replacing `config/rules.json` without a rebuild |
 | `OUT_TOPICS`, `OUT_GROUP` | out | which topics to forward (default all four) and the consumer group suffix |
 | `SIM_IMEI`, `SIM_REG`, `SIM_SPEED_KMH`, `SIM_CADENCE_S`, `SPEEDUP` | sim | the simulated truck |
 | `PORT` | web | set by Cloud Run |
