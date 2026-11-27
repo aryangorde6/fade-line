@@ -10,5 +10,8 @@
   "scripts": {
     "test": "node --test",
     "start": "node src/app.js"
+  },
+  "dependencies": {
+    "kafkajs": "^2.2.4"
   }
 }

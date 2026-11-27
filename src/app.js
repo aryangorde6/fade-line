@@ -1,0 +1,15 @@
+// One image, many pipeline blocks: MODE picks which one this process runs.
+import { existsSync } from 'node:fs';
+
+if (existsSync('.env')) process.loadEnvFile('.env'); // local runs; Condense sets real env vars
+
+const MODES = {
+  sim: () => import('./modes/sim.js'),
+};
+
+const mode = process.env.MODE;
+if (!MODES[mode]) {
+  console.error(`MODE must be one of: ${Object.keys(MODES).join(', ')} (got ${mode})`);
+  process.exit(2);
+}
+await (await MODES[mode]()).run();

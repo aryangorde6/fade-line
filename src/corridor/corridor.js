@@ -89,22 +89,23 @@ export function zoneAt(c, chainage_m) {
 
 // Snap a GPS fix to the corridor. Returns { ok: true, chainage_m, offset_m, zone_id, zone_kind }
 // or { ok: false, reason } when the fix is too far from the road or heading the
-// other way (the opposite carriageway).
+// other way (the opposite carriageway). Among road pieces within the offset gate
+// it takes the nearest whose direction matches the heading, so bends still snap.
 export function snap(c, { lat, lon, heading_deg, speed_kmh }) {
   const p = toXY(c.lat0, c.lon0, lat, lon);
-  let best = null;
+  const near = [];
   for (const seg of c.segments) {
     const dx = seg.b.x - seg.a.x;
     const dy = seg.b.y - seg.a.y;
     const t = Math.min(Math.max(((p.x - seg.a.x) * dx + (p.y - seg.a.y) * dy) / (seg.chord * seg.chord), 0), 1);
     const offset = Math.hypot(p.x - (seg.a.x + t * dx), p.y - (seg.a.y + t * dy));
-    if (!best || offset < best.offset) best = { offset, seg, chainage: seg.a.chainage_m + t * seg.len };
+    if (offset <= SNAP_MAX_OFFSET_M) near.push({ offset, seg, chainage: seg.a.chainage_m + t * seg.len });
   }
-  if (best.offset > SNAP_MAX_OFFSET_M) return { ok: false, reason: 'off_corridor' };
+  if (!near.length) return { ok: false, reason: 'off_corridor' };
   const headingKnown = Number.isFinite(heading_deg) && speed_kmh >= HEADING_MIN_SPEED_KMH;
-  if (headingKnown && headingDiff(heading_deg, best.seg.bearing) > SNAP_MAX_HEADING_DIFF) {
-    return { ok: false, reason: 'wrong_direction' };
-  }
+  const fits = headingKnown ? near.filter((n) => headingDiff(heading_deg, n.seg.bearing) <= SNAP_MAX_HEADING_DIFF) : near;
+  if (!fits.length) return { ok: false, reason: 'wrong_direction' };
+  const best = fits.reduce((a, b) => (b.offset < a.offset ? b : a));
   const zone = zoneAt(c, best.chainage);
   return { ok: true, chainage_m: best.chainage, offset_m: best.offset, zone_id: zone.id, zone_kind: zone.kind };
 }

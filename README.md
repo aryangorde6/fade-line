@@ -8,17 +8,26 @@ Built for Configure 2026 (team CFG-T8UB). Work in progress: this README is fille
 
 - [x] Brake model (GSRS, two published calibrations) with oracle tests
 - [x] AIS-140 `$,NRM` sentence parser and formatter with tests
-- [ ] Corridor profile: Mumbai-Pune Expressway descent past the Adoshi tunnel
-- [ ] Truck simulator (Kafka producer)
+- [x] Corridor profile: Mumbai-Pune Expressway descent past the Adoshi tunnel (12.7 km, 494 m drop; `tools/build-corridor.js`)
+- [x] Truck simulator v0 and Kafka producer (`MODE=sim`)
 - [ ] Condense apps: sim, parser, zone, twin, rules, out (one image, `MODE` switch)
 - [ ] Backend and dashboard
 
 ## Run the tests
 
-Needs Node.js 20 or newer. No dependencies yet.
+Needs Node.js 20 or newer.
 
 ```bash
+npm install
 npm test
+```
+
+## Run the simulator against Kafka
+
+```bash
+cp .env.example .env   # then fill in the Kafka values
+node tools/create-topics.js
+SPEEDUP=10 MODE=sim node src/app.js
 ```
 
 ## Physics
@@ -37,6 +46,10 @@ under two calibrations, shown side by side:
 | Optimistic | 1.5 (1.1852 + 0.0331 V) | 1 / (0.1602 + 0.0078 V) | 459.35 + 0.132 V² | MPC-23-496 (2023), eqs 15-23 |
 
 V in mph. One emergency stop's heat, TE = 3.11e-7 W V², is added to every peak. GREEN: both calibrations stay under 500 °F. AMBER: only the conservative one crosses. RED: both cross. The band is the gap between two calibrations, not a confidence interval.
+
+## Data
+
+`data/corridor.json` is built by `node tools/build-corridor.js` from the cached raw responses in `data/raw/` (`--fetch` downloads them again): road geometry © OpenStreetMap contributors (ODbL) via the OSRM demo server, elevations from SRTM 30 m via OpenTopoData. The profile is fitted downhill-only (which masks the Adoshi tunnel, where the terrain model shows the hill above the road) and smoothed over 500 m.
 
 ## Configuration
 
