@@ -1,0 +1,47 @@
+# Fade Line
+
+A live brake-heat budget and safe speed for every heavy truck on a ghat descent, computed on [Condense](https://www.condense.io) from the AIS-140 GPS tracker the truck already carries.
+
+Built for Configure 2026 (team CFG-T8UB). Work in progress: this README is filled in as the build goes.
+
+## Status
+
+- [x] Brake model (GSRS, two published calibrations) with oracle tests
+- [x] AIS-140 `$,NRM` sentence parser and formatter with tests
+- [ ] Corridor profile: Mumbai-Pune Expressway descent past the Adoshi tunnel
+- [ ] Truck simulator (Kafka producer)
+- [ ] Condense apps: sim, parser, zone, twin, rules, out (one image, `MODE` switch)
+- [ ] Backend and dashboard
+
+## Run the tests
+
+Needs Node.js 20 or newer. No dependencies yet.
+
+```bash
+npm test
+```
+
+## Physics
+
+Brake temperature follows the Grade Severity Rating System:
+
+```
+T = T0 + (T_ambient - T0 + K2 * HPB) * (1 - exp(-K1 * t))
+```
+
+under two calibrations, shown side by side:
+
+| | K1 (1/h) | K2 (°F/hp) | Drag (lb) | Source |
+|---|---|---|---|---|
+| Conservative | 1.23 + 0.0256 V | 1 / (0.100 + 0.00208 V) | 450 + 17.25 V | FHWA-RD-79-116 (1980) |
+| Optimistic | 1.5 (1.1852 + 0.0331 V) | 1 / (0.1602 + 0.0078 V) | 459.35 + 0.132 V² | MPC-23-496 (2023), eqs 15-23 |
+
+V in mph. One emergency stop's heat, TE = 3.11e-7 W V², is added to every peak. GREEN: both calibrations stay under 500 °F. AMBER: only the conservative one crosses. RED: both cross. The band is the gap between two calibrations, not a confidence interval.
+
+## Configuration
+
+Copy `.env.example` to `.env` and fill it in. Never commit `.env`. Every Kafka topic and consumer group starts with `TOPIC_PREFIX`.
+
+## Licence
+
+MIT. See `LICENSE`.

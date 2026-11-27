@@ -1,0 +1,14 @@
+{
+  "name": "fade-line",
+  "version": "0.1.0",
+  "description": "Live brake-heat budget and safe speed for heavy trucks on a ghat descent, computed on Condense from AIS-140 tracker packets.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/app.js"
+  }
+}
