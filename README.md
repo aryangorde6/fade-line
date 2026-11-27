@@ -12,7 +12,8 @@ Built for Configure 2026 (team CFG-T8UB). Work in progress: this README is fille
 - [x] Truck simulator v0 and Kafka producer (`MODE=sim`)
 - [x] Parser stage: raw sentences to typed events keyed by IMEI, bad rows to the dead-letter topic (`MODE=parser`)
 - [ ] Condense apps: sim, parser, zone, twin, rules, out (one image, `MODE` switch)
-- [ ] Backend and dashboard
+- [x] Output stage (`MODE=out`: topics to the backend) and backend (`MODE=web`: `/ingest` behind a bearer token, live `/stream` over Server-Sent Events, a pipe-check page)
+- [ ] Dashboard (the hero screen)
 
 ## Run the tests
 
@@ -31,6 +32,16 @@ node tools/create-topics.js
 SPEEDUP=10 MODE=sim node src/app.js   # terminal 1: one truck down the descent
 MODE=parser node src/app.js           # terminal 2: typed events and DLQ
 ```
+
+## Backend (Cloud Run)
+
+```bash
+openssl rand -hex 32               # put it in .env as INGEST_TOKEN
+GCLOUD=gcloud deploy/cloudrun.sh   # prints the URL: put it in .env as INGEST_URL
+MODE=out node src/app.js           # terminal 3: forwards the topics to the backend
+```
+
+The token is stored in Secret Manager, the service runs as its own service account with no project roles, on one instance (state is in memory). Open the printed URL to watch records arrive. `node tools/push-sim.js` skips Kafka and Condense and posts simulated packets straight to the backend: a check of the backend and page only, not the pipeline.
 
 ## Physics
 
@@ -56,6 +67,16 @@ V in mph. One emergency stop's heat, TE = 3.11e-7 W V², is added to every peak.
 ## Configuration
 
 Copy `.env.example` to `.env` and fill it in. Never commit `.env`. Every Kafka topic and consumer group starts with `TOPIC_PREFIX`.
+
+| Variable | Used by | What |
+|---|---|---|
+| `KAFKA_BROKERS`, `KAFKA_USERNAME`, `KAFKA_PASSWORD`, `KAFKA_SASL_MECHANISM`, `KAFKA_SSL` | sim, parser, out | the shared Kafka |
+| `TOPIC_PREFIX` | sim, parser, out | team prefix for topics and consumer groups |
+| `MODE` | all | `sim`, `parser`, `out` or `web` |
+| `INGEST_URL`, `INGEST_TOKEN` | out, web | backend URL and the shared bearer token (32+ characters) |
+| `OUT_TOPICS`, `OUT_GROUP` | out | which topics to forward (default all four) and the consumer group suffix |
+| `SIM_IMEI`, `SIM_REG`, `SIM_SPEED_KMH`, `SIM_CADENCE_S`, `SPEEDUP` | sim | the simulated truck |
+| `PORT` | web | set by Cloud Run |
 
 ## Licence
 

@@ -6,6 +6,8 @@ if (existsSync('.env')) process.loadEnvFile('.env'); // local runs; Condense set
 const MODES = {
   sim: () => import('./modes/sim.js'),
   parser: () => import('./modes/parser.js'),
+  out: () => import('./modes/out.js'),
+  web: () => import('./web/server.js'), // the backend, on Cloud Run
 };
 
 const mode = process.env.MODE;
