@@ -131,9 +131,17 @@ body {
   .card, .card.critical { animation: none; }
 }
 @media (max-width: 1100px) {
-  .grid { grid-template-columns: 1fr; grid-template-rows: auto; }
-  .side { grid-row: auto; grid-column: 1; }
-  .strip { grid-column: 1; }
+  /* Stacked: the page scrolls instead of fitting one screen. */
+  body { display: block; }
+  .top { flex-wrap: wrap; }
+  .title { flex-wrap: wrap; gap: 4px 16px; }
+  .status { flex-wrap: wrap; gap: 8px 16px; }
+  .grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; min-height: auto; }
+  .side, .strip { grid-row: auto; grid-column: 1; }
+  .profile svg { flex: none; height: auto; aspect-ratio: 1200 / 460; }
+  .alerts { overflow: visible; }
   .strip-body { grid-template-columns: 1fr 1fr; }
-  .profile svg { min-height: 300px; }
+}
+@media (max-width: 640px) {
+  .strip-body { grid-template-columns: 1fr; }
 }
