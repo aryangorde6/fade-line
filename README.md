@@ -11,7 +11,7 @@ Built for Configure 2026 (team CFG-T8UB). Work in progress: this README is fille
 - [x] Corridor profile: Mumbai-Pune Expressway descent past the Adoshi tunnel (12.7 km, 494 m drop; `tools/build-corridor.js`)
 - [x] Truck simulator v1 and Kafka producer (`MODE=sim`): three demo trucks from `config/demo.json`, an ignition-off event packet, GPS loss in the tunnel
 - [x] Parser stage: raw sentences to typed events keyed by IMEI, bad rows to the dead-letter topic (`MODE=parser`)
-- [ ] Condense apps: sim, parser, zone, twin, rules, out (one image, `MODE` switch)
+- [ ] Condense apps: sim, parser, zone, twin, rules, out (one image, `MODE` switch): 3 applications, 7 deployments, step by step in [`deploy/condense.md`](deploy/condense.md); not deployed yet
 - [x] Zone stage (`MODE=zone`: chainage and zone on the corridor) and brake twin (`MODE=twin`: four temperature tracks per truck, projection to the bottom, fade point, advisory speed; rebuilt by replay on restart)
 - [x] Rules stage (`MODE=rules`: ENGINE_OFF, FADE_RISK, OVERSPEED from `config/rules.json`, overridable per deployment with `RULES_JSON`; deterministic episode IDs)
 - [x] Output stage (`MODE=out`: topics to the backend) and backend (`MODE=web`: `/ingest` behind a bearer token, live `/stream` over Server-Sent Events, a pipe-check page)
@@ -28,6 +28,10 @@ Needs Node.js 20 or newer.
 npm install
 npm test
 ```
+
+## Run on Condense
+
+See [`deploy/condense.md`](deploy/condense.md): which applications to create, their ENVs, the 7 deployments in order, and what to check.
 
 ## Run the simulator against Kafka
 
@@ -108,7 +112,7 @@ Copy `.env.example` to `.env` and fill it in. Never commit `.env`. Every Kafka t
 | `INGEST_URL`, `INGEST_TOKEN` | out, web | backend URL and the shared bearer token (32+ characters) |
 | `RULES_JSON` | rules | the whole rules object, replacing `config/rules.json` without a rebuild |
 | `OUT_TOPICS`, `OUT_GROUP` | out | which topics to forward (default all four) and the consumer group suffix; the police route runs as a second deployment with `OUT_TOPICS=policeAlerts` and `OUT_GROUP=police-out-cg` |
-| `SIM_PLAN_JSON`, `SIM_LOOP`, `SPEEDUP` | sim | the run (replaces `config/demo.json`), repeat it, play faster |
+| `SIM_PLAN_JSON`, `SIM_LOOP`, `SPEEDUP` | sim | the run (replaces `config/demo.json`), repeat it (otherwise the process idles after one run), play faster |
 | `PORT` | web | set by Cloud Run |
 
 ## Licences and credits

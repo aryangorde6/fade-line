@@ -2,7 +2,8 @@
 // trucks, an engine-off, a tunnel) and produces the AIS-140 lines to the raw
 // topic, keyed by IMEI, in real time. SPEEDUP > 1 plays faster; the run is then
 // dated back so no packet is ever stamped ahead of the clock (the parser drops
-// those). SIM_LOOP=true starts a fresh run a minute after each one ends.
+// those). SIM_LOOP=true starts a fresh run a minute after each one ends;
+// without it the process stays up, idle, after one run.
 import { readFileSync } from 'node:fs';
 import { kafka, TOPICS } from '../kafka.js';
 import { loadCorridor } from '../corridor/corridor.js';
@@ -42,5 +43,10 @@ export async function run(env = process.env) {
     }
     if (loop) await sleep(60_000 / speedup);
   } while (loop);
+  // One run only: stay up, idle, until stopped. On Condense the app runs as a
+  // Kubernetes deployment, which would restart a process that exits and replay
+  // the demo in a crash loop.
   await producer.disconnect();
+  console.log('run finished; idle until stopped (SIM_LOOP=true repeats the run)');
+  setInterval(() => {}, 2 ** 30);
 }
