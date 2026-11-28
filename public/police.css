@@ -17,7 +17,7 @@ body.tablet { font-size: 16px; }
 
 article.hot {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px;
-  background: var(--paper-2); border: 2px solid var(--red-fill);
+  background: var(--paper-2); border: 2px solid var(--red-fill); box-shadow: 0 10px 24px -14px rgba(21, 24, 29, 0.35);
   padding: 0 20px 14px; animation: slide-in 180ms ease-out, pulse 600ms ease-in-out 180ms 2;
 }
 .hot h3 {
@@ -31,13 +31,13 @@ article.hot {
 .hot .why, .hot .do { margin: 0; }
 .hot .do strong { font-weight: 600; }
 .hot .eta { grid-column: 2; grid-row: 2 / 5; text-align: right; align-self: start; }
-.hot .eta .num { display: block; font-size: 56px; font-weight: 500; line-height: 1; color: #FCBD3A; }
+.hot .eta .num { display: block; font-size: 56px; font-weight: 600; line-height: 1; color: var(--hot); }
 .hot .eta .label { display: block; margin-top: 4px; color: var(--muted); font-weight: 400; }
 .hot .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); font: 13px var(--mono); color: var(--muted); }
 .hot button { font: 600 15px var(--sans); color: var(--ink); background: transparent; border: 2px solid var(--ink); padding: 8px 16px; cursor: pointer; }
-.hot button:hover { background: rgba(255, 255, 255, 0.08); }
+.hot button:hover { background: rgba(21, 24, 29, 0.06); }
 .hot button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.hot.arrived .eta .num { color: #FFFFFF; font-size: 34px; }
+.hot.arrived .eta .num { color: var(--ink); font-size: 34px; }
 .hot.acked { border-color: var(--muted); animation: none; }
 .hot.acked h3 { background: var(--muted); }
 .hot.acked h3 .ico-bar { fill: var(--muted); }
@@ -56,10 +56,10 @@ article.hot {
   .hot .eta { grid-column: 1; grid-row: auto; text-align: left; }
 }
 
-/* The approach strip, in the same thermal image as the desk */
+/* The approach strip, in the same daylight thermal image as the desk */
 .approach { width: 100%; height: auto; display: block; }
 .ap-zone { fill: var(--paper-2); }
-.ap-ground { fill: #171222; }
+.ap-ground { fill: #E4E7EC; }
 .ap-road { fill: none; stroke: var(--road); stroke-width: 2; stroke-linejoin: round; }
 .ap-tunnel { stroke: var(--paper); stroke-width: 6; }
 .ap-tunnel-hidden { fill: none; stroke: var(--road); stroke-width: 1.5; stroke-dasharray: 5 4; }
@@ -68,7 +68,7 @@ article.hot {
 .ap-post-text { fill: var(--accent); font: 500 12px var(--mono); letter-spacing: 0.06em; }
 .ap-truck circle { fill: var(--muted); stroke: var(--canvas); stroke-width: 2; }
 /* A hot truck glows the way its brakes would on the camera. */
-.ap-truck.hot circle { fill: #FCBD3A; stroke: #FFFFFF; stroke-width: 1.25; filter: drop-shadow(0 0 4px #F4731A) drop-shadow(0 0 10px #DE3A35); }
+.ap-truck.hot circle { fill: #B5202F; stroke: #FFFFFF; stroke-width: 1.25; filter: drop-shadow(0 0 4px #EE8F26) drop-shadow(0 0 10px rgba(220, 74, 38, 0.7)); }
 .ap-stem { stroke: var(--red); stroke-width: 1; }
 .ap-chip { fill: var(--paper-2); stroke: var(--red); stroke-width: 1.5; }
 .ap-chip-text { fill: var(--ink); font: 500 12px var(--mono); }

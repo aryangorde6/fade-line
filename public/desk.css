@@ -2,19 +2,21 @@
 @font-face { font-family: 'Overpass'; src: url('/fonts/Overpass-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 @font-face { font-family: 'Overpass'; src: url('/fonts/Overpass-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 
-/* The screens look through an infrared camera, like the ones used to screen
-   truck brakes at inspection points. Heat is the only colour, on the ironbow
-   scale (cold near-black violet, red, white-hot); everything else is the
-   camera's cold dark, and GREEN/AMBER/RED are its alarm overlays. The type is
+/* The daylight version of an infrared brake-screening camera. The fleet desk
+   sits in a bright office and the traffic post is read outdoors on a tablet, so
+   the image is light. Heat is still the only colour: cold blends into the
+   ground and hot deepens through yellow, orange and red to violet, the way
+   weather maps show extreme heat; the 500 °F fade limit sits in the red.
+   GREEN/AMBER/RED are alarm overlays with their own shapes. The type is
    Overpass, drawn from highway-sign lettering. */
 :root {
-  --canvas: #07060B; --paper: #0E0C14; --paper-2: #17141F; --line: #2A2535;
-  --ink: #EEEAF4; --muted: #9D96AC; --grid: #1F1A29; --grid-minor: #14111C;
-  --green: #3FD68A; --amber: #FFB224; --red: #FF5A4D; --red-fill: #C42A1E;
-  --accent: #B9A7FF; --road: #8C849D; --hot: #FCBD3A;
-  --ironbow: linear-gradient(90deg, #05030D 0%, #1C0B4D 12%, #5A0F86 28%, #A6157C 44%, #DE3A35 58%, #F4731A 72%, #FCBD3A 86%, #FFEA94 95%, #FFFFFF 100%);
+  --canvas: #F5F6F8; --paper: #FAFAFB; --paper-2: #FFFFFF; --line: #D3D7DE;
+  --ink: #15181D; --muted: #586070; --grid: #DDE0E6; --grid-minor: #EAECF0;
+  --green: #12784A; --amber: #965800; --amber-fill: #EDA21C; --red: #C0281D; --red-fill: #C0281D;
+  --accent: #3B3FA6; --road: #3B424D; --hot: #B8360F;
+  --heat: linear-gradient(90deg, #ECE9E2 0%, #F2DC8C 14%, #F4BC45 28%, #EE8F26 42%, #DC4A26 57%, #B5202F 71%, #7B1145 86%, #3B0B4C 100%);
   --sans: 'Overpass', system-ui, sans-serif; --mono: 'Overpass', system-ui, sans-serif;
-  color-scheme: dark;
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -23,8 +25,8 @@ body {
   display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh;
 }
 .num { font-variant-numeric: tabular-nums; }
-::selection { background: rgba(244, 115, 26, 0.35); color: #FFFFFF; }
-* { scrollbar-width: thin; scrollbar-color: #3A3349 transparent; }
+::selection { background: rgba(238, 143, 38, 0.3); color: var(--ink); }
+* { scrollbar-width: thin; scrollbar-color: #C2C8D1 transparent; }
 a { color: var(--accent); text-underline-offset: 3px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
@@ -37,7 +39,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
 .brand { width: 26px; height: 26px; }
 .brand-road { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.brand-fade { stroke: #F4731A; stroke-width: 2.5; stroke-linecap: round; }
+.brand-fade { stroke: #DC4A26; stroke-width: 2.5; stroke-linecap: round; }
 .tag { font-size: 13px; font-weight: 600; padding: 1px 8px 0; border: 1px solid var(--amber); color: var(--amber); }
 .pill { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; }
 .pill .dot { color: var(--red); margin-right: 3px; animation: rec 1.6s steps(2, jump-none) infinite; }
@@ -48,7 +50,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .pipe.down .dot { color: var(--red); }
 @keyframes rec { 50% { opacity: 0.25; } }
 .mode-link { font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; border-bottom: 1px solid currentColor; }
-.mode-link:hover { color: #FFFFFF; }
+.mode-link:hover { color: var(--ink); }
 .mode-link:focus-visible, .empty a:focus-visible, .credits a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .s-green { color: var(--green); } .s-amber { color: var(--amber); } .s-red { color: var(--red); } .s-off { color: var(--red); font-weight: 600; } .s-none { color: var(--muted); }
 
@@ -66,7 +68,7 @@ body.camera { grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100vh; 
 .stage { container-type: size; min-height: 0; display: grid; place-items: center; padding: 4px 28px 0; }
 /* The viewfinder: corner brackets around the image, no box. */
 .frame {
-  --c: rgba(238, 234, 244, 0.55);
+  --c: rgba(21, 24, 29, 0.45);
   position: relative; width: min(100cqw, 100cqh * 2.142857); aspect-ratio: 1200 / 560;
   background:
     linear-gradient(var(--c), var(--c)) left top / 22px 1.5px no-repeat,
@@ -84,7 +86,7 @@ body.camera { grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100vh; 
 .alarms { position: absolute; top: 21%; right: 10%; width: min(370px, 34%); max-height: 47%; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px; }
 #cards { display: flex; flex-direction: column; gap: 8px; }
 .quiet { margin: 0; color: var(--muted); font-size: 14px; text-align: right; }
-.notice { position: absolute; left: 7%; bottom: 24%; max-width: min(480px, 46%); background: rgba(7, 6, 11, 0.9); border: 1px solid var(--accent); padding: 10px 14px; font-size: 14px; animation: drop 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.notice { position: absolute; left: 7%; bottom: 24%; max-width: min(480px, 46%); background: var(--paper-2); border: 1px solid var(--accent); box-shadow: 0 8px 20px -10px rgba(21, 24, 29, 0.3); padding: 10px 14px; font-size: 14px; animation: drop 220ms cubic-bezier(0.16, 1, 0.3, 1); }
 .notice-title { margin: 0 0 4px; font-weight: 600; color: var(--accent); }
 .notice ul { margin: 0; padding-left: 16px; color: var(--muted); }
 .notice li { margin: 2px 0; }
@@ -92,8 +94,8 @@ body.camera { grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100vh; 
 .empty p { margin: 0 0 6px; }
 .empty a { pointer-events: auto; }
 
-/* An alarm: a dark box laid over the image, its colour from the rule. */
-.card { background: rgba(7, 6, 11, 0.88); border: 1px solid var(--line); padding: 10px 14px 10px; animation: drop 220ms cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; }
+/* An alarm: a white slip laid over the image, its colour from the rule. */
+.card { background: var(--paper-2); border: 1px solid var(--line); box-shadow: 0 8px 20px -10px rgba(21, 24, 29, 0.3); padding: 10px 14px 10px; animation: drop 220ms cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; }
 .card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; display: flex; align-items: center; }
 .card h3 .h-text { flex: 1; min-width: 0; }
 .card h3 .h-count { font-size: 26px; font-weight: 700; margin-left: 12px; line-height: 1; color: var(--hot); }
@@ -106,7 +108,7 @@ body.camera { grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100vh; 
 .card .gloss { color: var(--muted); font-style: italic; font-size: 13px; }
 .card .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .card button { font: 600 13px var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--muted); padding: 3px 10px 1px; cursor: pointer; }
-.card button:hover { border-color: #FFFFFF; color: #FFFFFF; }
+.card button:hover { border-color: var(--ink); }
 .card button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .card.critical { background: var(--red-fill); border-color: var(--red-fill); color: #FFFFFF; animation: drop 220ms cubic-bezier(0.16, 1, 0.3, 1), pulse 600ms ease-in-out 220ms 2; }
 .card.critical h3, .card.critical .script { color: #FFFFFF; }
@@ -121,7 +123,7 @@ body.camera { grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100vh; 
 
 /* The selected truck, read out along the bottom of the camera image. A heat line marks the edge. */
 .hud { position: relative; display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 28px; align-items: end; padding: 12px 28px 6px; margin-top: 8px; }
-.hud::before { content: ''; position: absolute; left: 28px; right: 28px; top: 0; height: 2px; background: var(--ironbow); }
+.hud::before { content: ''; position: absolute; left: 28px; right: 28px; top: 0; height: 2px; background: var(--heat); }
 .who h2 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
 .who p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
 .reads { display: flex; gap: 32px; margin: 0; align-items: end; justify-content: flex-end; }
@@ -150,7 +152,7 @@ body.camera { grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100vh; 
 .tunnel { stroke: var(--canvas); stroke-width: 6; stroke-linecap: butt; }
 .tunnel-hidden { fill: none; stroke: var(--road); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .leader { stroke: var(--muted); stroke-width: 1; }
-.zone-bottom { fill: var(--paper); }
+.zone-bottom { fill: var(--paper-2); }
 .zone-text { fill: var(--muted); font: 600 13px var(--sans); }
 .grade-text { fill: var(--ink); font: 600 12px var(--sans); font-variant-numeric: tabular-nums; }
 .heat-wash { stroke: none; opacity: 0.55; }
@@ -158,15 +160,15 @@ body.camera { grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100vh; 
 .scale-bar { stroke: var(--line); stroke-width: 1; }
 .scale-title { fill: var(--muted); font: 13px var(--sans); }
 .scale-tick { stroke: var(--muted); stroke-width: 1; }
-.scale-fade { stroke: #FFFFFF; stroke-width: 2; }
+.scale-fade { stroke: var(--ink); stroke-width: 2; }
 .scale-text { fill: var(--muted); font: 12px var(--sans); font-variant-numeric: tabular-nums; }
 .scale-text.fade-txt { fill: var(--ink); font-weight: 700; }
 .scale-mark path { fill: var(--muted); }
 .scale-mark text { fill: var(--muted); font: 700 13px var(--sans); }
-.scale-mark.selected path, .scale-mark.selected text { fill: #FFFFFF; }
+.scale-mark.selected path, .scale-mark.selected text { fill: var(--ink); }
 .scale-mark.bottom path { fill: none; stroke: var(--hot); stroke-width: 1.5; }
 .scale-mark.bottom text { fill: var(--hot); font-weight: 600; font-size: 12px; }
-.scale-span { stroke: #FFFFFF; stroke-width: 2; stroke-dasharray: 2 3; }
+.scale-span { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 2 3; }
 .band-line { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.5; }
 .band-line.selected { stroke-width: 8; opacity: 0.85; }
 .truck { cursor: pointer; transition: transform 200ms ease-out; }
@@ -174,39 +176,39 @@ body.camera { grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100vh; 
 .truck .halo { fill: var(--canvas); }
 .truck .mark { stroke: var(--canvas); stroke-width: 1.25; }
 .truck .mark.green { fill: var(--green); }
-.truck .mark.amber { fill: var(--amber); }
+.truck .mark.amber { fill: var(--amber-fill); }
 .truck .mark.red { fill: var(--red); }
 .truck .mark.off { fill: var(--canvas); stroke: var(--red); stroke-width: 3; }
 .truck .mark.none { fill: none; stroke: var(--muted); stroke-width: 1.5; }
-.truck .chip-bg { fill: rgba(7, 6, 11, 0.85); stroke: var(--line); stroke-width: 1; }
+.truck .chip-bg { fill: rgba(255, 255, 255, 0.94); stroke: var(--line); stroke-width: 1; }
 .truck .chip { fill: var(--ink); font: 700 14px var(--sans); }
 .truck .stem { stroke: var(--muted); stroke-width: 1; opacity: 0.7; }
 .truck[data-st="green"] .chip-mark { fill: var(--green); }
-.truck[data-st="amber"] .chip-mark { fill: var(--amber); }
+.truck[data-st="amber"] .chip-mark { fill: var(--amber-fill); }
 .truck[data-st="red"] .chip-mark, .truck[data-st="off"] .chip-mark { fill: var(--red); }
 .truck[data-st="none"] .chip-mark { fill: var(--muted); }
 .truck[data-st="red"] .chip-bg, .truck[data-st="off"] .chip-bg { stroke: var(--red); }
-.truck .ring { fill: none; stroke: #FFFFFF; stroke-width: 1.5; opacity: 0; }
-.truck .spot { fill: #FFFFFF; font: 700 14px var(--sans); paint-order: stroke; stroke: var(--canvas); stroke-width: 4px; stroke-linejoin: round; }
+.truck .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; opacity: 0; }
+.truck .spot { fill: var(--ink); font: 700 14px var(--sans); paint-order: stroke; stroke: var(--canvas); stroke-width: 4px; stroke-linejoin: round; }
 .truck.selected .ring { opacity: 1; }
-.truck.selected .chip-bg { stroke: #FFFFFF; stroke-width: 1.5; }
-.truck.selected .stem { stroke: #FFFFFF; opacity: 1; }
-.truck:hover .chip-bg { fill: #221E2C; }
+.truck.selected .chip-bg { stroke: var(--ink); stroke-width: 1.5; }
+.truck.selected .stem { stroke: var(--ink); opacity: 1; }
+.truck:hover .chip-bg { fill: #EEF0F4; }
 .truck:focus-visible { outline: none; }
 .truck:focus-visible .ring { opacity: 1; stroke-dasharray: 3 2; }
 .fade { transition: transform 300ms ease-out, opacity 300ms ease-out; }
-.fade line { stroke: #FFFFFF; stroke-width: 1.5; }
+.fade line { stroke: var(--ink); stroke-width: 1.5; }
 .fade-tag { fill: var(--red-fill); }
 .fade-tag-text { fill: #FFFFFF; font: 700 14px var(--sans); }
 .fade.cautious line { stroke: var(--amber); stroke-dasharray: 8 4; }
-.fade.cautious .fade-tag { fill: var(--amber); }
-.fade.cautious .fade-tag-text { fill: var(--canvas); }
+.fade.cautious .fade-tag { fill: var(--amber-fill); }
+.fade.cautious .fade-tag-text { fill: var(--ink); }
 .ghost line { stroke: var(--red); stroke-width: 1.5; stroke-dasharray: 6 5; opacity: 0.6; }
 .ghost text { fill: var(--red); font: 13px var(--sans); }
 
 /* ---- Shared with the traffic post ---- */
 .top { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 20px 12px; }
-.top::after { content: ''; position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; background: var(--ironbow); }
+.top::after { content: ''; position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; background: var(--heat); }
 .title { display: flex; align-items: baseline; gap: 16px; }
 .title h1 { margin: 0; font-size: 24px; font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 10px; }
 .title p { margin: 0; color: var(--muted); }
