@@ -111,3 +111,11 @@ test('police route: B still RED 10 min out reaches the traffic post once, with i
   assert.deepEqual(fire(cooled).filter((a) => a.audience === 'police'), []);
   assert.throws(() => loadRules({ ...CFG, police: { enabled: true } }, {}), /police needs/);
 });
+
+test('kill test: rules fed a restarted twin\'s replay raise exactly the alerts of an uninterrupted run', () => {
+  const ss = states(25);
+  const k = 90; // past the rules stage's own 64-record duplicate memory
+  const rules = createRules(CFG, { corridorLengthM: c.length_m, now: () => 0 });
+  const got = [...ss.slice(0, k), ...ss.slice(0, k + 6), ...ss.slice(k + 6)].flatMap((s) => rules.apply(s));
+  assert.deepEqual(got.map((a) => `${a.episode_id}|${a.state}`), fire(ss).map((a) => `${a.episode_id}|${a.state}`));
+});

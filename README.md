@@ -17,6 +17,7 @@ Built for Configure 2026 (team CFG-T8UB). Work in progress: this README is fille
 - [x] Output stage (`MODE=out`: topics to the backend) and backend (`MODE=web`: `/ingest` behind a bearer token, live `/stream` over Server-Sent Events, a pipe-check page)
 - [x] Fleet desk screen (`/`): side view of the descent with each truck, its heat band and the selected truck's fade line; trucks ranked by risk; RED, engine-off and overspeed cards with call scripts; brake band now and at the bottom; advisory speed. Pipe check at `/pipe.html`
 - [x] Police route: the rules stage sends HOT_TRUCK_INBOUND (a truck still RED, or with its engine off, about 10 minutes from the bottom) to its own topic, `alerts.police.v1`; a second output deployment (`OUT_TOPICS=policeAlerts`) feeds the traffic-post view at `/police.html` (live ETA to the bottom, what to do). Fleet cards show when the traffic post has been alerted
+- [x] Kill test: the twin and rules stages rebuild by replaying their input topic on restart; states carry `twin_run`, and the fleet desk shows "Brake twin restarted … heat carried over" with each truck's temperature before and after. `KILL_TWIN_AT_S` rehearses it without Kafka
 - [x] Recorded run: `tools/record-run.js` saves what `/stream` sent during a pipeline run to `public/recorded/run.json`; the screen plays it back at `/?replay`, labelled with where the data came from (no recording committed yet)
 
 ## Run the tests
@@ -46,6 +47,23 @@ MODE=out node src/app.js           # terminal 3: forwards the topics to the back
 ```
 
 The token is stored in Secret Manager, the service runs as its own service account with no project roles, on one instance (state is in memory). Open the printed URL to watch records arrive. `node tools/push-sim.js` skips Kafka and Condense and posts simulated packets straight to the backend: a check of the backend and page only, not the pipeline.
+
+## Kill test
+
+The twin and rules stages keep their state in memory and rebuild it on every start by replaying their input topic from the earliest retained record. Episode IDs are deterministic and the backend drops records it has already seen, so a restart neither forgets a truck's brake heat nor repeats a card.
+
+1. Play the demo through the pipeline and open the fleet desk.
+2. Mid-descent, stop the twin app, wait about 30 seconds, start it again.
+3. Expect: brake states pause while packets keep arriving (`/pipe.html`); the missed fixes then arrive in a burst (the latency figure briefly shows how long the twin was down); the desk shows "Brake twin restarted … heat carried over, not from cold" with each truck's temperature before and after; no card appears twice; `duplicates` in `/health` grows by the replayed records.
+4. Restart the rules app the same way: no card repeats.
+
+Rehearse it without Kafka (in-process, not the pipeline):
+
+```bash
+KILL_TWIN_AT_S=400 KILL_DOWN_S=60 SPEEDUP=20 INGEST_URL=http://127.0.0.1:8787 node tools/push-sim.js
+```
+
+Limit: the sandbox keeps topics for 30 minutes by default (`TOPIC_RETENTION_MS` asks for more when creating them). A truck whose descent began before the oldest retained record restarts as BACKFILLED (assumed to have come down from the top at no less than the posted speed, which errs hot) under a new descent ID, so its open cards would be raised again.
 
 ## Recorded run
 

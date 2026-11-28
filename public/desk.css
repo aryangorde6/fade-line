@@ -44,6 +44,10 @@ body {
 .profile svg { flex: 1; width: 100%; min-height: 0; }
 .empty { position: absolute; inset: 45% 0 auto; text-align: center; color: var(--muted); margin: 0; pointer-events: none; }
 .empty p { margin: 0 0 6px; }
+.notice { position: absolute; top: 40px; right: 16px; max-width: min(560px, 70%); background: var(--surface-2); border: 1px solid var(--line); border-left: 4px solid var(--teal); border-radius: 6px; padding: 8px 12px; font-size: 13px; animation: slide-in 180ms ease-out; }
+.notice-title { margin: 0 0 4px; font-weight: 600; }
+.notice ul { margin: 0; padding-left: 16px; color: var(--muted); }
+.notice li { margin: 2px 0; }
 .empty a, .mode-link { color: var(--teal); pointer-events: auto; }
 .mode-link { font-size: 12px; font-weight: 600; text-decoration: none; border-bottom: 1px solid currentColor; }
 .mode-link:focus-visible, .empty a:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
@@ -133,7 +137,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .truck, .fade, .bar .band { transition: none; }
-  .card, .card.critical { animation: none; }
+  .card, .card.critical, .notice { animation: none; }
 }
 @media (max-width: 1100px) {
   /* Stacked: the page scrolls instead of fitting one screen. */

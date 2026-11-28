@@ -32,7 +32,9 @@ function profileBetween(c, from, to) {
   return out;
 }
 
-export function createTwin({ corridor: c, fleet, now = () => Date.now() }) {
+// runId names this process's run (its start time), so a restart is visible
+// downstream: the first new state after a restart carries a new twin_run.
+export function createTwin({ corridor: c, fleet, now = () => Date.now(), runId = null }) {
   const trucks = new Map();
 
   function start(ev, fix, truck) {
@@ -94,7 +96,7 @@ export function createTwin({ corridor: c, fleet, now = () => Date.now() }) {
       schema_version: 1, device_id: ev.device_id, reg_no: ev.reg_no, label: truck?.label ?? null, truck_desc: truck?.desc ?? null,
       corridor_id: c.id, event_ts: ev.event_ts, sent_ts: ev.sent_ts ?? null, decided_ts: now(), packet_type: ev.packet_type, live: ev.live,
       lat: ev.lat, lon: ev.lon, speed_kmh: ev.speed_kmh, ignition: ev.ignition, chainage_m: ev.chainage_m,
-      zone_kind: ev.zone_kind, mass_kg: truck?.mass_kg ?? null, fade_limit_f: FADE_LIMIT_F, late: false, twin_ver: TWIN_VER,
+      zone_kind: ev.zone_kind, mass_kg: truck?.mass_kg ?? null, fade_limit_f: FADE_LIMIT_F, late: false, twin_ver: TWIN_VER, twin_run: runId,
     };
     if (!truck) return { ...base, model_status: 'NO_MASTER' };
 

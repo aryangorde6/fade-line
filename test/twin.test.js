@@ -7,6 +7,7 @@ import { drive } from '../src/sim/truck.js';
 import { zoneEvent } from '../src/pipeline/zone.js';
 import { createTwin, loadFleet } from '../src/pipeline/twin.js';
 import { SETS, T_TOP_F, descend, emergencyStopRiseF } from '../src/physics/gsrs.js';
+import { createStore } from '../src/web/store.js';
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const c = loadCorridor(read('../data/corridor.json'));
@@ -111,4 +112,27 @@ test('an event packet and a timer packet in the same second: both applied, neith
   const onRun = createTwin({ corridor: c, fleet, now: () => 0 });
   const onNext = evs.map((e) => onRun.apply(e)).at(-1);
   assert.ok(next.t_now_hi_f > onNext.t_now_hi_f, 'the interval after the event runs without engine braking');
+});
+
+test('kill test: a restarted twin replays its topic and picks up where the old one stopped, not from cold', () => {
+  const evs = zoned(B);
+  const full = run(evs);
+  const k = 40;
+  const down = 6; // fixes that arrive while the twin is down
+  const opts = { corridor: c, fleet, now: () => 0 };
+  const first = createTwin({ ...opts, runId: 'run-1' });
+  const before = evs.slice(0, k).map((e) => first.apply(e));
+  const second = createTwin({ ...opts, runId: 'run-2' });
+  const replay = evs.slice(0, k + down).map((e) => second.apply(e));
+  // The backend has seen the first k states, so only the missed fixes get through.
+  const store = createStore();
+  for (const s of before) store.apply({ kind: 'state', value: s });
+  const fresh = replay.filter((s) => store.apply({ kind: 'state', value: s }));
+  assert.equal(fresh.length, down);
+  assert.ok(fresh.every((s) => s.twin_run === 'run-2'));
+  assert.ok(fresh[0].t_now_hi_f >= before.at(-1).t_now_hi_f, `${fresh[0].t_now_hi_f} after vs ${before.at(-1).t_now_hi_f} before`);
+  // From then on it is the same truck as if the twin had never stopped.
+  const after = evs.slice(k + down).map((e) => second.apply(e));
+  const strip = ({ decided_ts, twin_run, ...x }) => x;
+  assert.deepEqual([...replay, ...after].map(strip), full.map(strip));
 });

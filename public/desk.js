@@ -24,6 +24,8 @@ const trucks = new Map(); // device_id → latest brake state (or packet, before
 const alerts = new Map(); // episode_id → latest alert record
 const police = new Map(); // episode_id → latest traffic-post alert
 const acked = new Set();
+let twinRun = null; // the twin process's run id, from its states
+let restart = null; // { run, lines: Map(device_id → text), timer }
 const drawn = new Map(); // device_id → { g, band }
 let selected = null;
 let userPicked = false;
@@ -342,8 +344,35 @@ function render() {
   if (lastEventTs) $('clock').textContent = new Date(lastEventTs).toLocaleTimeString('en-GB');
 }
 
-function keep(rec) {
+// ---- stage restarts (the kill test) ------------------------------------------
+// A restarted twin replays its input topic; the backend drops the states it has
+// already seen, so the first new state with a new twin_run is the first fix
+// after the outage. Show where each truck picked up, so it is plain the heat
+// carried over instead of starting cold.
+function noteRestart(v, old) {
+  if (!v.twin_run || v.late) return;
+  if (twinRun === null) { twinRun = v.twin_run; return; }
+  if (v.twin_run !== twinRun) {
+    twinRun = v.twin_run;
+    clearTimeout(restart?.timer);
+    restart = { run: v.twin_run, lines: new Map() };
+  }
+  if (!restart || restart.run !== v.twin_run || restart.lines.has(v.device_id) || restart.lines.size >= 3 || !Number.isFinite(v.t_now_hi_f)) return;
+  const same = old?.descent_id === v.descent_id && Number.isFinite(old?.t_now_hi_f) && old.twin_run !== v.twin_run;
+  restart.lines.set(v.device_id, same
+    ? `${name(v)}: ${old.t_now_lo_f}–${old.t_now_hi_f} °F at km ${km(old.chainage_m)} before, ${v.t_now_lo_f}–${v.t_now_hi_f} °F at km ${km(v.chainage_m)} after`
+    : `${name(v)}: ${v.t_now_lo_f}–${v.t_now_hi_f} °F at km ${km(v.chainage_m)}`);
+  const at = new Date(v.twin_run);
+  $('notice-title').textContent = `↻ Brake twin restarted${Number.isNaN(at.getTime()) ? '' : ` at ${at.toLocaleTimeString('en-GB')}`} · rebuilt by replaying its topic · heat carried over, not from cold`;
+  $('notice-lines').replaceChildren(...[...restart.lines.values()].map((t) => html('li', null, t)));
+  $('notice').hidden = false;
+  clearTimeout(restart.timer);
+  restart.timer = setTimeout(() => { $('notice').hidden = true; }, 60_000);
+}
+
+function keep(rec, live = false) {
   const v = rec.value;
+  if (rec.kind === 'state' && live) noteRestart(v, trucks.get(v.device_id));
   if (rec.kind === 'state' || (rec.kind === 'event' && !trucks.get(v.device_id)?.twin_ver)) {
     const old = trucks.get(v.device_id);
     if (!old || v.event_ts >= old.event_ts || (old.descent_id && v.descent_id !== old.descent_id)) trucks.set(v.device_id, v);
@@ -381,10 +410,12 @@ function connect() {
     }
     for (const a of snap.alerts) keep({ kind: 'alert', value: a });
     for (const p of snap.police ?? []) keep({ kind: 'police', value: p });
+    const newest = Object.values(snap.trucks).map((t) => t.state).filter(Boolean).sort((a, b) => b.event_ts - a.event_ts)[0];
+    if (newest?.twin_run) twinRun = newest.twin_run;
     schedule();
   });
   es.addEventListener('record', (m) => {
-    keep(JSON.parse(m.data));
+    keep(JSON.parse(m.data), true);
     lastRecordAt = Date.now();
     schedule();
   });
@@ -399,6 +430,10 @@ function resetView() {
   lastEventTs = 0;
   selected = null;
   userPicked = false;
+  twinRun = null;
+  clearTimeout(restart?.timer);
+  restart = null;
+  $('notice').hidden = true;
   schedule();
 }
 
@@ -407,7 +442,7 @@ function resetView() {
   drawProfile();
   render();
   if (FadeReplay.on) {
-    FadeReplay.start({ onReset: resetView, onRecord: (r) => { keep(r); schedule(); }, idleText: 'No trucks on the descent right now.' });
+    FadeReplay.start({ onReset: resetView, onRecord: (r) => { keep(r, true); schedule(); }, idleText: 'No trucks on the descent right now.' });
     return;
   }
   connect();

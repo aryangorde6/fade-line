@@ -29,6 +29,10 @@
     <section class="panel profile" aria-labelledby="profile-title">
       <h2 id="profile-title" class="label">Elevation profile · trucks on the descent</h2>
       <svg id="profile" viewBox="0 0 1200 460" role="img" aria-label="Side view of the descent with each truck's position and brake heat"></svg>
+      <div id="notice" class="notice" role="status" hidden>
+        <p id="notice-title" class="notice-title"></p>
+        <ul id="notice-lines"></ul>
+      </div>
       <div id="empty" class="empty">
         <p id="empty-text">Waiting for trucks from the Condense pipeline…</p>
         <p id="empty-replay" hidden>Pipeline idle? <a href="?replay">Watch a recorded run</a>.</p>
