@@ -73,7 +73,12 @@ function drawApproach() {
   }
   node('path', { class: 'ap-ground', d: `${road(ap.from, L)} L${ax(L)},${AH - AM.b} L${ax(ap.from)},${AH - AM.b} Z` }, svg);
   node('path', { class: 'ap-road', d: road(ap.from, L) }, svg);
-  for (const t of corridor.tunnels ?? []) if (t.to_m > ap.from) node('path', { class: 'ap-tunnel', d: road(Math.max(ap.from, t.from_m), t.to_m) }, svg);
+  for (const t of corridor.tunnels ?? []) {
+    if (t.to_m <= ap.from) continue;
+    const d = road(Math.max(ap.from, t.from_m), t.to_m);
+    node('path', { class: 'ap-tunnel', d }, svg);
+    node('path', { class: 'ap-tunnel-hidden', d }, svg);
+  }
   for (let k = 0; k <= SPAN_M / 1000; k++) {
     const c = L - k * 1000;
     node('text', { class: 'ap-axis', x: ax(c), y: AH - 6, 'text-anchor': 'middle' }, svg, k === 0 ? '0 km' : String(k));
@@ -90,6 +95,9 @@ function drawApproachTrucks(liveHot) {
   ap.trucks.replaceChildren();
   const L = corridor.length_m;
   const hotBy = new Map(liveHot.map((a) => [a.device_id, a]));
+  // Hot trucks 30 s apart sit ~40 px apart: the leading one's chip goes right of
+  // its stem, the next one's left, any others in a higher lane, so none overlap.
+  const lead = [...states.values()].filter((s) => hotBy.has(s.device_id)).sort((p, q) => q.chainage_m - p.chainage_m).map((s) => s.device_id);
   for (const s of states.values()) {
     if (!Number.isFinite(s.chainage_m) || s.chainage_m < ap.from || s.chainage_m > L || lastEventTs - s.event_ts > 120_000) continue;
     const a = hotBy.get(s.device_id);
@@ -97,9 +105,12 @@ function drawApproachTrucks(liveHot) {
     node('circle', { r: a ? 7 : 4.5 }, g);
     if (a) {
       const label = `${s.label ?? '?'} · ${s.zone_kind === 'bottom' ? 'ARRIVING' : mmss(Math.max(0, s.eta_bottom_s))}`;
-      node('line', { class: 'ap-stem', x1: 0, x2: 0, y1: -9, y2: -24 }, g);
-      node('rect', { class: 'ap-chip', x: -40, y: -44, width: 80, height: 20, rx: 4 }, g);
-      node('text', { class: 'ap-chip-text', x: 0, y: -29.5, 'text-anchor': 'middle' }, g, label);
+      const i = lead.indexOf(s.device_id);
+      const cx = i === 0 ? 30 : i === 1 ? -30 : 0;
+      const cy = i > 1 ? -70 : -44;
+      node('line', { class: 'ap-stem', x1: 0, x2: 0, y1: -9, y2: cy + 20 }, g);
+      node('rect', { class: 'ap-chip', x: cx - 40, y: cy, width: 80, height: 20, rx: 2 }, g);
+      node('text', { class: 'ap-chip-text', x: cx, y: cy + 14.5, 'text-anchor': 'middle' }, g, label);
     }
   }
 }

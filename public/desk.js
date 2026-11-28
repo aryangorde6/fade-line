@@ -9,7 +9,8 @@ const ROW_Y = [34, 60, 86]; // truck chips sit in lanes above the plot, like tow
 const CHIP_W = 66;
 const CHIP_H = 22;
 // Terrain and the grade strip are shaded by slope: <3 %, 3–5 %, 5–7 %, >7 %.
-const GRADE_FILL = ['#17202B', '#1D2937', '#243345', '#2C4055'];
+// Survey-map browns: the steeper the pitch, the darker the ground.
+const GRADE_FILL = ['#F1ECE3', '#E6DAC6', '#D7C2A2', '#C6A77C'];
 const gradeStep = (g) => (g < 3 ? 0 : g < 5 ? 1 : g < 7 ? 2 : 3);
 const BAND_M = 3000; // heat ribbon length behind each truck
 const STALE_MS = 120_000; // event time without news before a truck leaves the screen
@@ -119,10 +120,13 @@ function drawProfile() {
   hMax = Math.ceil((Math.max(...corridor.points.map((p) => p.h)) + 20) / 100) * 100;
   const defs = node('defs', {}, svg);
   const hatch = node('pattern', { id: 'hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-  node('rect', { width: 8, height: 8, fill: '#FF5A4F' }, hatch);
-  node('rect', { width: 3, height: 8, fill: '#9E322C' }, hatch);
+  node('rect', { width: 8, height: 8, fill: '#C62A20' }, hatch);
+  node('rect', { width: 3, height: 8, fill: '#FFFFFF' }, hatch);
 
   const grid = node('g', {}, svg);
+  // Graph paper: a fine 20 m × 200 m grid under the 100 m × 1 km lines.
+  for (let h = hMin + 20; h < hMax; h += 20) if (h % 100) node('line', { class: 'grid-minor', x1: M.l, x2: W - M.r, y1: y(h), y2: y(h) }, grid);
+  for (let m = 200; m < L; m += 200) if (m % 1000) node('line', { class: 'grid-minor', x1: x(m), x2: x(m), y1: M.t, y2: H - M.b }, grid);
   for (let h = hMin; h <= hMax; h += 100) {
     node('line', { class: 'grid-line', x1: M.l, x2: W - M.r, y1: y(h), y2: y(h) }, grid);
     node('text', { class: 'axis-text', x: M.l - 10, y: y(h) + 4, 'text-anchor': 'end' }, grid, `${h} m`);
@@ -143,7 +147,9 @@ function drawProfile() {
   }
   node('path', { class: 'road', d: roadPath(0, L) }, svg);
   for (const t of corridor.tunnels ?? []) {
+    // Drawn as a hidden line, the way a drawing shows what runs inside the hill.
     node('path', { class: 'tunnel', d: roadPath(t.from_m, t.to_m) }, svg);
+    node('path', { class: 'tunnel-hidden', d: roadPath(t.from_m, t.to_m) }, svg);
     const tx = x((t.from_m + t.to_m) / 2);
     const ty = y(heightAt(t.from_m));
     node('line', { class: 'leader', x1: tx, x2: tx, y1: ty - 30, y2: ty - 7 }, svg);
@@ -158,7 +164,7 @@ function drawProfile() {
   for (let a = 0; a < L; a += 1000) {
     const b = Math.min(L, a + 1000);
     const g = gradeAt(a, b);
-    node('rect', { class: 'grade-cell', x: x(a) + 1, y: sy, width: Math.max(0, x(b) - x(a) - 2), height: 20, rx: 2, fill: GRADE_FILL[gradeStep(g)] }, svg);
+    node('rect', { class: 'grade-cell', x: x(a) + 1, y: sy, width: Math.max(0, x(b) - x(a) - 2), height: 20, fill: GRADE_FILL[gradeStep(g)] }, svg);
     if (x(b) - x(a) > 36) node('text', { class: 'grade-text', x: (x(a) + x(b)) / 2, y: sy + 14, 'text-anchor': 'middle' }, svg, `${g.toFixed(1)}%`);
   }
   const exaggeration = ((H - M.t - M.b) / (hMax - hMin)) / ((W - M.l - M.r) / L);
@@ -172,7 +178,7 @@ function drawProfile() {
   svg.ghostText = node('text', { y: H - M.b - 8, x: 6 }, svg.ghost, '');
   svg.fade = node('g', { class: 'fade', opacity: 0 }, svg);
   node('line', { y1: 28, y2: H - M.b }, svg.fade);
-  svg.fadeTag = node('rect', { class: 'fade-tag', y: 4, height: 24, rx: 4, x: 0, width: 0 }, svg.fade);
+  svg.fadeTag = node('rect', { class: 'fade-tag', y: 4, height: 24, rx: 2, x: 0, width: 0 }, svg.fade);
   svg.fadeText = node('text', { class: 'fade-tag-text', y: 21, x: 0 }, svg.fade, '');
   svg.trucks = node('g', {}, svg);
 }
@@ -208,7 +214,7 @@ function drawTrucks() {
       node('circle', { class: 'halo', r: 11 }, g);
       node('circle', { class: 'ring', r: 14 }, g);
       g.shape = node('path', {}, g);
-      g.chipBg = node('rect', { class: 'chip-bg', width: CHIP_W, height: CHIP_H, rx: 4 }, g);
+      g.chipBg = node('rect', { class: 'chip-bg', width: CHIP_W, height: CHIP_H, rx: 2 }, g);
       g.chipMark = node('path', { class: 'chip-mark' }, g);
       g.chip = node('text', { class: 'chip' }, g, '');
       g.title = node('title', {}, g, '');
