@@ -1,9 +1,12 @@
 {
   "version": "rules-1",
-  "note": "Policy, not physics. Override on a deployment with the RULES_JSON environment variable (the whole object). Alerts use only live, on-corridor states in these zones, except ENGINE_OFF, which also fires late from history packets with its true event time. OVERSPEED compares against safe_upd_kmh (the speed even the optimistic calibration calls safe), so a card means both calibrations agree; the card still advises the conservative safe_kmh. AMBER (only the conservative calibration crosses) gets no card.",
+  "note": "Policy, not physics. Override on a deployment with the RULES_JSON environment variable (the whole object). Alerts use only live, on-corridor states in these zones, except ENGINE_OFF, which also fires late from history packets with its true event time. OVERSPEED compares against safe_upd_kmh (the speed even the optimistic calibration calls safe), so a card means both calibrations agree; the card still advises the conservative safe_kmh. AMBER (only the conservative calibration crosses) gets no card. In clear_only_zones (the bottom, past the descent) fleet alerts can clear but never fire, so a card doesn't outlast the danger.",
   "fade_limit_f": 500,
   "zones": [
     "descent"
+  ],
+  "clear_only_zones": [
+    "bottom"
   ],
   "engine_off": {
     "enabled": true,

@@ -16,6 +16,7 @@ export function loadRules(fileJson, env = process.env) {
   const cfg = env.RULES_JSON ? JSON.parse(env.RULES_JSON) : fileJson;
   for (const k of ['engine_off', 'fade_risk', 'overspeed']) if (!cfg[k]) throw new Error(`rules: missing ${k}`);
   if (!(cfg.fade_limit_f > 0) || !Array.isArray(cfg.zones)) throw new Error('rules: fade_limit_f and zones are required');
+  if (cfg.clear_only_zones != null && !Array.isArray(cfg.clear_only_zones)) throw new Error('rules: clear_only_zones must be a list');
   if (!['safe_kmh', 'safe_upd_kmh'].includes(cfg.overspeed.against)) throw new Error('rules: overspeed.against must be safe_kmh or safe_upd_kmh');
   const p = cfg.police;
   if (p && (!Array.isArray(p.zones) || !Array.isArray(p.when) || !(p.within_s > 0) || !(p.clear_within_m >= 0))) {
@@ -77,24 +78,31 @@ export function createRules(cfg, { corridorLengthM, now = () => Date.now() } = {
 
   // HOT_TRUCK_INBOUND: a fleet rule (FADE_RISK, ENGINE_OFF) is still firing when
   // the truck is within_s from the bottom. Cleared when the truck reaches the end
-  // of the corridor, or stands down if the fleet rules clear first.
+  // of the corridor (reasons kept), or stands down if the fleet rules clear first
+  // (no reasons): the traffic post's log tells the two apart that way.
   function police(t, s, out) {
     const p = cfg.police;
     const hot = p.when.filter((r) => t.active[r]);
     const left = (corridorLengthM ?? 0) - (s.chainage_m ?? 0);
     const near = Number.isFinite(s.eta_bottom_s) && s.eta_bottom_s <= p.within_s;
     if (!t.active.HOT_TRUCK_INBOUND && hot.length && near && left > p.clear_within_m) {
+      t.policeWhy = hot;
       out.push(alert(t, s, 'HOT_TRUCK_INBOUND', 'FIRING', hot));
-    } else if (t.active.HOT_TRUCK_INBOUND && (left <= p.clear_within_m || !hot.length)) {
-      out.push(alert(t, s, 'HOT_TRUCK_INBOUND', 'CLEARED', hot));
+    } else if (t.active.HOT_TRUCK_INBOUND && left <= p.clear_within_m) {
+      // Arrived: keeps the reasons it fired with, even if the fleet alerts cleared on this same fix.
+      out.push(alert(t, s, 'HOT_TRUCK_INBOUND', 'CLEARED', t.policeWhy ?? hot));
+    } else if (t.active.HOT_TRUCK_INBOUND && !hot.length) {
+      out.push(alert(t, s, 'HOT_TRUCK_INBOUND', 'CLEARED', [])); // stood down
     }
   }
 
   function apply(s) {
     if (!ACTIVE.has(s.model_status)) return [];
     const main = cfg.zones.includes(s.zone_kind);
+    // Past the descent (the bottom): fleet alerts may still clear there, but never fire.
+    const settle = !main && (cfg.clear_only_zones ?? []).includes(s.zone_kind);
     const pol = cfg.police?.enabled && cfg.police.zones.includes(s.zone_kind);
-    if (!main && !pol) return [];
+    if (!main && !settle && !pol) return [];
     const t = truckState(s);
     const id = `${s.event_ts}|${s.packet_type}|${s.late ? 1 : 0}`;
     if (t.recent.includes(id)) return []; // a replayed or repeated record
@@ -104,9 +112,9 @@ export function createRules(cfg, { corridorLengthM, now = () => Date.now() } = {
 
     // ENGINE_OFF: on the packet itself; a late (history) packet still fires.
     const eo = cfg.engine_off;
-    if (!main) {
+    if (!main && !settle) {
       // Outside the fleet rules' zones: only the police rule runs.
-    } else if (eo.enabled && !t.active.ENGINE_OFF && s.ignition === false && s.speed_kmh >= eo.min_speed_kmh) {
+    } else if (main && eo.enabled && !t.active.ENGINE_OFF && s.ignition === false && s.speed_kmh >= eo.min_speed_kmh) {
       out.push(alert(t, s, 'ENGINE_OFF', 'FIRING'));
     } else if (t.active.ENGINE_OFF && s.ignition === true && !s.late && s.event_ts > t.last_ts) {
       out.push(alert(t, s, 'ENGINE_OFF', 'CLEARED'));
@@ -114,7 +122,7 @@ export function createRules(cfg, { corridorLengthM, now = () => Date.now() } = {
 
     if (s.late || s.event_ts <= t.last_ts) return out; // the rest use live, in-order states only
     t.last_ts = s.event_ts;
-    if (!main) {
+    if (!main && !settle) {
       if (pol) police(t, s, out);
       return out;
     }
@@ -124,7 +132,7 @@ export function createRules(cfg, { corridorLengthM, now = () => Date.now() } = {
     const red = s.peak_lo_f > cfg.fade_limit_f && s.peak_hi_f > cfg.fade_limit_f;
     t.on = red ? t.on + 1 : 0;
     t.off = red ? 0 : t.off + 1;
-    if (fr.enabled && !t.active.FADE_RISK && t.on >= fr.fire_after_fixes) out.push(alert(t, s, 'FADE_RISK', 'FIRING'));
+    if (main && fr.enabled && !t.active.FADE_RISK && t.on >= fr.fire_after_fixes) out.push(alert(t, s, 'FADE_RISK', 'FIRING'));
     else if (t.active.FADE_RISK && t.off >= fr.clear_after_fixes) out.push(alert(t, s, 'FADE_RISK', 'CLEARED'));
 
     // OVERSPEED: faster than the safe speed named by `against` (plus tolerance)
@@ -134,7 +142,7 @@ export function createRules(cfg, { corridorLengthM, now = () => Date.now() } = {
     const over = Number.isFinite(limit) && s.speed_kmh > limit + os.tolerance_kmh;
     t.overSince = over ? (t.overSince ?? s.event_ts) : null;
     t.underSince = over ? null : (t.underSince ?? s.event_ts);
-    if (os.enabled && !t.active.OVERSPEED && over && s.event_ts - t.overSince >= os.for_s * 1000) {
+    if (main && os.enabled && !t.active.OVERSPEED && over && s.event_ts - t.overSince >= os.for_s * 1000) {
       out.push(alert(t, s, 'OVERSPEED', 'FIRING'));
     } else if (t.active.OVERSPEED && !over && s.event_ts - t.underSince >= os.clear_s * 1000) {
       out.push(alert(t, s, 'OVERSPEED', 'CLEARED'));

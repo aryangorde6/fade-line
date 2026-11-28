@@ -33,8 +33,8 @@ test('truck A (30 t, 40 km/h, engine on): no alerts at all', () => {
 
 test('truck B (49 t at 40 km/h): FADE_RISK on the 2nd fix and OVERSPEED after 20 s, each once', () => {
   const alerts = fire(states(25));
-  const fr = alerts.filter((a) => a.rule === 'FADE_RISK');
-  const os = alerts.filter((a) => a.rule === 'OVERSPEED');
+  const fr = alerts.filter((a) => a.rule === 'FADE_RISK' && a.state === 'FIRING');
+  const os = alerts.filter((a) => a.rule === 'OVERSPEED' && a.state === 'FIRING');
   assert.equal(fr.length, 1);
   assert.equal(fr[0].event_ts, START + 10_000);
   assert.equal(fr[0].episode_id, `860000000000025:${c.id}:${START}:FADE_RISK:1`);
@@ -42,6 +42,21 @@ test('truck B (49 t at 40 km/h): FADE_RISK on the 2nd fix and OVERSPEED after 20
   assert.equal(os.length, 1);
   assert.equal(os[0].event_ts, START + 20_000);
   assert.equal(os[0].severity, 'warning');
+});
+
+test('past the descent (the bottom) fleet alerts clear but never fire, so no card outlasts the danger', () => {
+  const ss = states(25);
+  const alerts = fire(ss);
+  const zoneAt = (a) => ss.find((s) => s.event_ts === a.event_ts).zone_kind;
+  for (const rule of ['FADE_RISK', 'OVERSPEED']) {
+    const cl = alerts.filter((a) => a.rule === rule && a.state === 'CLEARED');
+    assert.equal(cl.length, 1, rule);
+    assert.equal(zoneAt(cl[0]), 'bottom', rule);
+  }
+  assert.ok(alerts.filter((a) => a.state === 'FIRING' && a.audience === 'fleet').every((a) => zoneAt(a) === 'descent'));
+  // Policy: without clear_only_zones the bottom is ignored and the cards stay up.
+  assert.deepEqual(fire(ss, { ...CFG, clear_only_zones: [] }).filter((a) => a.audience === 'fleet' && a.state === 'CLEARED'), []);
+  assert.throws(() => loadRules({ ...CFG, clear_only_zones: 'bottom' }, {}), /clear_only_zones/);
 });
 
 test('B slowing to its advisory speed clears OVERSPEED after 20 s', () => {
@@ -102,6 +117,9 @@ test('police route: B still RED 10 min out reaches the traffic post once, with i
   assert.deepEqual(pol.map((a) => a.state), ['FIRING', 'CLEARED']);
   assert.equal(pol[0].rule, 'HOT_TRUCK_INBOUND');
   assert.deepEqual(pol[0].reasons, ['FADE_RISK']);
+  // It arrives on the same fix its FADE_RISK clears: still logged as arrived (reasons kept), not stood down.
+  assert.deepEqual(pol[1].reasons, ['FADE_RISK']);
+  assert.ok(c.length_m - pol[1].chainage_m <= CFG.police.clear_within_m);
   assert.equal(pol[0].severity, 'critical');
   assert.match(pol[0].message, /Hot truck inbound to the bottom of the ghat: truck B, 49 t, brakes past the fade limit.*10 min out at 40 km\/h/);
   assert.ok(alerts.filter((a) => a.audience === 'fleet').every((a) => a.rule !== 'HOT_TRUCK_INBOUND'));

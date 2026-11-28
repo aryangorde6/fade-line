@@ -44,7 +44,7 @@ Three trucks start down the 12.7 km, 494 m descent 30 s apart, all at 40 km/h. C
 | Truck | Mass | Projected peak, optimistic–conservative | Light | Advisory | What the pipeline raises |
 |---|---|---|---|---|---|
 | A | 30 t | 326–421 °F | GREEN | 40 km/h | nothing |
-| B | 49 t | 525–743 °F, fade from km 6.3 (conservative) | RED | 15 km/h | FADE_RISK at its 2nd fix (km 0.1), OVERSPEED after 20 s, HOT_TRUCK_INBOUND at km 6.1 (~10 min out) |
+| B | 49 t | 525–743 °F, fade from km 6.3 (conservative) | RED | 15 km/h | FADE_RISK at its 2nd fix (km 0.1), OVERSPEED after 20 s, HOT_TRUCK_INBOUND at km 6.1 (~10 min out); all three clear as it reaches the end (km 12.6) |
 | C | 40 t | 430–588 °F, then 484–673 °F after the engine goes off | AMBER | 20, then 10 km/h | ENGINE_OFF at km 1.0 (17 min from the bottom), HOT_TRUCK_INBOUND at km 6.1 |
 
 In the Adoshi tunnel (km 5.8–6.1) the trackers lose GPS; those 6 packets go to the dead-letter topic and the twin bridges the gap. The twin takes about 0.2 ms per fix.
@@ -99,7 +99,7 @@ One image, one `MODE` switch: the simulator, the four transforms and the two out
 | Parser | Transform (custom app) | Checks the checksum, types each packet; unparseable rows, bad checksums, packets without a GPS fix and timestamps in the future or over 24 h old go to the dead-letter topic |
 | Zone | Transform (custom app) | Snaps each fix to the corridor: chainage, zone (descent, bottom) or why it is off the corridor |
 | Brake twin | Transform (custom app, stateful) | The GSRS fold per truck in event-time order: four temperature tracks (two calibrations, engine braking and if-coasting), projection to the bottom, fade point, advisory speed, ETAs |
-| Rules | Transform (custom app) | Every decision: FADE_RISK, ENGINE_OFF, OVERSPEED for the fleet; HOT_TRUCK_INBOUND for the traffic post; deterministic episode IDs |
+| Rules | Transform (custom app) | Every decision: FADE_RISK, ENGINE_OFF, OVERSPEED for the fleet (fire on the descent, may clear at the bottom); HOT_TRUCK_INBOUND for the traffic post; deterministic episode IDs |
 | Fleet desk output | Output connector (custom app) | Events, brake states and fleet alerts to the backend |
 | Traffic post output | Output connector (custom app) | Police alerts to the backend |
 
@@ -206,7 +206,6 @@ V in mph. One emergency stop's heat, TE = 3.11e-7 W V², is added to every peak.
 - **One corridor.** Adding a ghat is one corridor file; only the Expressway descent past Adoshi is built.
 - **The traffic post is a proposal.** No data channel from private telematics to traffic police exists today.
 - **Retention.** The sandbox keeps topics for 30 minutes by default. A truck whose descent began before the oldest retained record restarts as BACKFILLED (assumed to have come down from the top at no less than the posted speed, which errs hot) under a new descent ID, so its open cards would be raised again.
-- **FADE_RISK does not clear in the bottom zone** (the fleet rules run only on the descent), so a RED card stays up after the truck reaches the flat until it goes stale.
 - **The backend keeps state in memory** on one Cloud Run instance that scales to zero when idle, so the live screen is empty after a quiet spell until data flows again (the recorded run covers that).
 
 ## Licences and credits
