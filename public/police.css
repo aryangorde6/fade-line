@@ -1,82 +1,73 @@
-/* Traffic post view: on top of desk.css (inks, type, the sheet). The same
-   drawing language as the fleet desk, read at arm's length outdoors: bigger
-   type, heavier rules, and a solid red band only on a truck that needs the
-   post to act. */
-body.tablet { font-size: 18px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 100vh; }
-body.sheet-page { padding: 12px; height: 100vh; }
-body.sheet-page > header, body.sheet-page > main, body.sheet-page > footer { background: var(--paper); border-left: 1.5px solid var(--ink); border-right: 1.5px solid var(--ink); }
-body.sheet-page > header { border-top: 1.5px solid var(--ink); }
-body.sheet-page > footer { border-bottom: 1.5px solid var(--ink); }
-.tablet .label { font-size: 16px; }
-.post {
-  display: grid; gap: 0; padding: 0; min-height: 0;
-  grid-template-columns: minmax(0, 1fr) 360px;
-}
-.post > .panel { border: 0; padding: 14px 20px; }
-.post > aside.panel { border-left: 1.5px solid var(--ink); overflow-y: auto; }
-.inbound { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; overflow-x: hidden; }
+/* Traffic post view: on top of desk.css (colours, type, the header band).
+   Read at arm's length outdoors: bigger type, heavy rules, a solid red band
+   only on a truck that needs the post to act, the register on a black rail. */
+body.tablet { font-size: 18px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 100vh; height: 100vh; }
+.tablet .label { font-size: 15px; }
+.post { display: grid; min-height: 0; grid-template-columns: minmax(0, 1fr) 360px; }
+.inbound { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; overflow-x: hidden; padding: 16px 20px; }
 /* The panel scrolls; its parts keep their size (the approach chart was being squeezed to nothing). */
 .inbound > * { flex: none; }
-#hot { display: flex; flex-direction: column; gap: 16px; }
+.inbound > .label { border-top: 6px solid var(--ink); padding-top: 8px; }
+.post > aside.panel { background: var(--night); color: var(--on-night); padding: 16px 18px; overflow-y: auto; }
+.post > aside .label { color: var(--on-night-2); }
+.post > aside .muted { color: var(--on-night-2); }
+#hot { display: flex; flex-direction: column; gap: 18px; }
 .post-empty { margin: auto; max-width: 560px; text-align: center; padding: 40px 0; }
 .post-empty p { margin: 0 0 8px; }
-.post-empty .big { font-size: 26px; font-weight: 700; }
+.post-empty .big { font-size: 28px; font-weight: 700; text-transform: uppercase; }
 
 article.hot {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px;
-  background: var(--paper); border: 2px solid var(--red);
-  padding: 0 20px 14px; animation: drop 180ms ease-out, pulse 600ms ease-in-out 180ms 2;
+  border-top: 6px solid var(--red); padding: 0 0 14px; animation: drop 180ms ease-out, pulse 600ms ease-in-out 180ms 2;
 }
 .hot h3 {
-  grid-column: 1 / -1; grid-row: 1; margin: 0 -20px 6px; padding: 10px 20px;
-  background: var(--red); color: #FFFFFF; font-size: 22px; font-weight: 700; display: flex; align-items: center;
+  grid-column: 1 / -1; grid-row: 1; margin: 0 0 6px; padding: 10px 16px 8px;
+  background: var(--red); color: #FFFFFF; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; display: flex; align-items: center;
 }
 .hot h3 .ico { width: 18px; height: 18px; margin-right: 10px; color: #FFFFFF; }
 .hot h3 .ico-bar { fill: var(--red); }
 .hot > p { grid-column: 1; }
-.hot .who { margin: 0; font-size: 22px; font-weight: 700; }
+.hot .who { margin: 0; font-size: 24px; font-weight: 700; }
 .hot .why, .hot .do { margin: 0; }
 .hot .do strong { font-weight: 700; }
 .hot .eta { grid-column: 2; grid-row: 2 / 5; text-align: right; align-self: start; }
-.hot .eta .num { display: block; font-size: 60px; font-weight: 700; line-height: 1; color: var(--red); }
-.hot .eta .label { display: block; margin-top: 4px; color: var(--ink-2); font-weight: 400; }
-.hot .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--ink-2); }
-.hot button { font: 700 16px var(--sans); color: var(--ink); background: var(--paper); border: 2px solid var(--ink); padding: 8px 18px 6px; cursor: pointer; }
-.hot button:hover { background: var(--ink); color: var(--paper); }
-.hot button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-.hot.arrived .eta .num { color: var(--ink); font-size: 36px; }
-.hot.acked { border-color: var(--ink-2); animation: none; }
+.hot .eta .num { display: block; font-size: 64px; font-weight: 700; line-height: 1; color: var(--red); }
+.hot .eta .label { display: block; margin-top: 4px; color: var(--ink-2); font-weight: 400; text-transform: none; letter-spacing: 0; }
+.hot .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--rule-l); font-size: 14px; color: var(--ink-2); }
+.hot button { font: 700 15px var(--sans); text-transform: uppercase; letter-spacing: 0.06em; color: var(--on-night); background: var(--ink); border: 0; padding: 10px 18px 8px; cursor: pointer; }
+.hot button:hover { background: var(--sign); color: var(--ink); }
+.hot.arrived .eta .num { color: var(--ink); font-size: 38px; }
+.hot.acked { border-top-color: var(--ink-2); animation: none; }
 .hot.acked h3 { background: var(--ink-2); }
 .hot.acked h3 .ico-bar { fill: var(--ink-2); }
 
-/* The register of trucks that arrived or stood down: ruled lines, newest first. */
-.log { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
-.log li { border-bottom: 1px solid var(--rule); padding: 8px 0; font-size: 16px; }
-.log .num { color: var(--ink-2); font-size: 14px; margin-right: 8px; }
+/* The register of trucks that arrived or stood down. */
+.log { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; }
+.log li { border-top: 1px solid var(--rule-d); padding: 10px 0; font-size: 16px; }
+.log .num { color: var(--on-night-2); font-size: 14px; margin-right: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   article.hot { animation: none; }
 }
 @media (max-width: 900px) {
-  body.tablet, body.sheet-page { display: block; height: auto; }
+  body.tablet { display: block; height: auto; }
   .post { grid-template-columns: minmax(0, 1fr); }
-  .post > aside.panel { border-left: 0; border-top: 1.5px solid var(--ink); }
   article.hot { grid-template-columns: minmax(0, 1fr); }
   .hot .eta { grid-column: 1; grid-row: auto; text-align: left; }
 }
 
-/* The approach, drawn in section like the desk: hatched ground, the road in ink, hot trucks in red pen. */
+/* The approach, in the desk's language: the ghat as a silhouette, hot trucks as red tags. */
 .approach { width: 100%; height: auto; display: block; }
-.ap-zone { fill: rgba(36, 48, 122, 0.04); }
-.ap-ground { fill: url(#ap-hatch); }
-.ap-road { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
-.ap-tunnel { stroke: var(--paper); stroke-width: 7; }
-.ap-tunnel-hidden { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.ap-zone { fill: rgba(14, 14, 14, 0.05); }
+.ap-ground { fill: #2C2C2C; }
+.ap-road { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.ap-tunnel { stroke: #2C2C2C; stroke-width: 8; }
+.ap-tunnel-hidden { fill: none; stroke: var(--paper); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .ap-axis { fill: var(--ink-2); font: 14px var(--sans); font-variant-numeric: tabular-nums; }
-.ap-post { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.ap-post-text { fill: var(--ink); font: 700 14px var(--sans); }
-.ap-truck circle { fill: var(--ink-2); stroke: var(--paper); stroke-width: 2; }
-.ap-truck.hot circle { fill: var(--red); stroke: var(--paper); stroke-width: 2; }
-.ap-stem { stroke: var(--red); stroke-width: 1; }
-.ap-chip { fill: var(--paper); stroke: var(--red); stroke-width: 1.5; rx: 0; }
-.ap-chip-text { fill: var(--red); font: 700 14px var(--sans); font-variant-numeric: tabular-nums; }
+.ap-post { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 4; }
+.ap-post-text { fill: var(--ink); font: 700 14px var(--sans); letter-spacing: 0.06em; }
+.ap-truck circle { fill: var(--on-night-2); stroke: var(--paper); stroke-width: 2; }
+.ap-truck.hot circle { fill: var(--red-n); stroke: var(--paper); stroke-width: 2; }
+.ap-stem { stroke: var(--red); stroke-width: 1.5; }
+.ap-chip { fill: var(--red); rx: 0; }
+.ap-chip-text { fill: #FFFFFF; font: 700 14px var(--sans); font-variant-numeric: tabular-nums; letter-spacing: 0.03em; }

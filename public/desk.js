@@ -2,23 +2,24 @@
 // recorded run of the pipeline played back with its own timing. All text goes
 // in through textContent and SVG through createElementNS: no HTML from data.
 //
-// The screen is drawn as a road engineer's longitudinal section (L-section):
-// the profile on top and a ruled table under it (chainage, level, grade and the
-// selected truck's brake forecast), trucks as balloons on leaders, and the
-// checker's red pen only for what someone must act on now.
+// The screen is a poster-style longitudinal section of the descent: the ghat
+// as a dark silhouette that runs into a black data table (chainage, level,
+// grade and the selected truck's brake forecast), each truck a solid tag
+// coloured by its state, and the stretch where its brakes fade a thick stroke
+// on the road.
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const W = 1200;
-const H = 700;
-const M = { l: 118, r: 24, t: 100, b: 118 }; // the bottom margin holds the table
+const H = 620;
+const M = { l: 132, r: 24, t: 122, b: 136 }; // the bottom margin holds the table
 const PB = H - M.b; // bottom of the profile
-const RH = 21; // table row height
+const RH = 25; // table row height
 const TY = PB + 8; // top of the table
 const rowY = (i) => TY + i * RH;
 const ROWS = ['Chainage, km', 'Level, m', 'Grade, %', null, 'To fade']; // row 3 is labelled per truck
-const ROW_Y = [32, 58, 84]; // balloon lanes above the profile
-const CHIP_W = 112; // a balloon and its label, for packing the lanes
-// The ground is section-hatched, closer where steeper: <3 %, 3–5 %, 5–7 %, >7 %.
-const HATCH = [10, 7.5, 5.5, 4];
+const ROW_Y = [22, 58, 94]; // tag lanes above the profile (tag tops)
+const CHIP_W = 170; // a tag, for packing the lanes
+// The ground is a silhouette, darker where steeper: <3 %, 3–5 %, 5–7 %, >7 %.
+const GROUND = ['#363636', '#2C2C2C', '#232323', '#1A1A1A'];
 const gradeStep = (g) => (g < 3 ? 0 : g < 5 ? 1 : g < 7 ? 2 : 3);
 const STALE_MS = 120_000; // event time without news before a truck leaves the screen
 
@@ -124,11 +125,6 @@ function drawProfile() {
   const L = corridor.length_m;
   hMin = Math.floor((Math.min(...corridor.points.map((p) => p.h)) - 40) / 100) * 100;
   hMax = Math.ceil((Math.max(...corridor.points.map((p) => p.h)) + 20) / 100) * 100;
-  const defs = node('defs', {}, svg);
-  HATCH.forEach((gap, i) => {
-    const pat = node('pattern', { id: `hatch-${i}`, patternUnits: 'userSpaceOnUse', width: gap, height: gap, patternTransform: 'rotate(45)' }, defs);
-    node('line', { class: 'hatch', x1: 0, y1: 0, x2: 0, y2: gap }, pat);
-  });
 
   const grid = node('g', {}, svg);
   // Section paper: a fine 20 m × 200 m grid under the 100 m × 1 km lines.
@@ -136,20 +132,19 @@ function drawProfile() {
   for (let m = 200; m < L; m += 200) if (m % 1000) node('line', { class: 'grid-minor', x1: x(m), x2: x(m), y1: M.t, y2: PB }, grid);
   for (let h = hMin; h <= hMax; h += 100) {
     node('line', { class: 'grid-line', x1: M.l, x2: W - M.r, y1: y(h), y2: y(h) }, grid);
-    node('text', { class: 'axis-text', x: M.l - 10, y: y(h) + 5, 'text-anchor': 'end' }, grid, `${h} m`);
+    node('text', { class: 'axis-text', x: M.l - 10, y: y(h) + 6, 'text-anchor': 'end' }, grid, `${h} m`);
   }
   for (let k = 0; k * 1000 <= L; k++) node('line', { class: 'grid-line', x1: x(k * 1000), x2: x(k * 1000), y1: M.t, y2: PB }, grid);
   for (const z of corridor.zones.filter((zz) => zz.kind === 'bottom')) {
     node('rect', { class: 'zone-bottom', x: x(z.from_m), y: M.t, width: x(z.to_m) - x(z.from_m), height: PB - M.t }, svg);
     node('text', { class: 'zone-text', x: (x(z.from_m) + x(z.to_m)) / 2, y: M.t + 18, 'text-anchor': 'middle' }, svg, 'Bottom');
   }
-  // The ground in section: hatched, the hatch closer where the road is steeper.
-  node('path', { class: 'ground', d: underRoad(0, L) }, svg);
+  // The ghat as a silhouette, sliced every 500 m and darker where the road is steeper.
   for (let a = 0; a < L; a += 500) {
     const b = Math.min(L, a + 500);
-    node('path', { d: underRoad(a, b), fill: `url(#hatch-${gradeStep(gradeAt(a, b))})` }, svg);
+    const f = GROUND[gradeStep(gradeAt(a, b))];
+    node('path', { class: 'ground', d: underRoad(a, b), fill: f, stroke: f }, svg);
   }
-  svg.hazard = node('g', {}, svg); // the markup on the road ahead, under the road line
   node('path', { class: 'road', d: roadPath(0, L) }, svg);
   for (const t of corridor.tunnels ?? []) {
     // Drawn as a hidden line, the way a drawing shows what runs inside the hill.
@@ -162,23 +157,25 @@ function drawProfile() {
   }
   node('text', { class: 'end-text', x: x(0) + 6, y: y(heightAt(0)) - 12 }, svg, `${Math.round(heightAt(0))} m`);
   node('text', { class: 'end-text', x: x(L) - 6, y: y(heightAt(L)) - 12, 'text-anchor': 'end' }, svg, `${Math.round(heightAt(L))} m`);
+  svg.hazard = node('g', {}, svg); // the stretch where the selected truck's brakes fade, over the road
 
-  // The table under the profile, on the same chainage as the drawing.
+  // The table under the profile, on the same chainage as the drawing; the silhouette runs into it.
   const t = node('g', {}, svg);
+  node('rect', { class: 't-band', x: 0, y: PB, width: W, height: H - PB }, t);
   for (let i = 0; i <= ROWS.length; i++) node('line', { class: i === 0 || i === ROWS.length ? 't-rule edge' : 't-rule', x1: 6, x2: W - M.r, y1: rowY(i), y2: rowY(i) }, t);
-  ROWS.forEach((label, i) => { if (label) node('text', { class: 't-label', x: 10, y: rowY(i) + 15 }, t, label); });
+  ROWS.forEach((label, i) => { if (label) node('text', { class: 't-label', x: 10, y: rowY(i) + 18 }, t, label); });
   node('line', { class: 't-rule', x1: M.l - 14, x2: M.l - 14, y1: TY, y2: rowY(ROWS.length) }, t);
   for (let k = 0; k * 1000 <= L; k++) {
     const sx = x(k * 1000);
     const at = k === 0 ? { x: sx + 4, 'text-anchor': 'start' } : { x: sx, 'text-anchor': 'middle' };
     node('line', { class: 't-tick', x1: sx, x2: sx, y1: TY, y2: rowY(4) }, t);
-    node('text', { class: 't-val', ...at, y: rowY(0) + 15 }, t, String(k));
-    node('text', { class: 't-val', ...at, y: rowY(1) + 15 }, t, String(Math.round(heightAt(k * 1000))));
+    node('text', { class: 't-val', ...at, y: rowY(0) + 18 }, t, String(k));
+    node('text', { class: 't-val', ...at, y: rowY(1) + 18 }, t, String(Math.round(heightAt(k * 1000))));
   }
   for (let a = 0; a < L; a += 1000) {
     const b = Math.min(L, a + 1000);
     const g = gradeAt(a, b);
-    if (x(b) - x(a) > 30) node('text', { class: g >= 5 ? 't-val steep' : 't-val', x: (x(a) + x(b)) / 2, y: rowY(2) + 15, 'text-anchor': 'middle' }, t, g.toFixed(1));
+    if (x(b) - x(a) > 30) node('text', { class: g >= 5 ? 't-val steep' : 't-val', x: (x(a) + x(b)) / 2, y: rowY(2) + 18, 'text-anchor': 'middle' }, t, g.toFixed(1));
   }
   svg.brakeRow = node('g', {}, svg);
   svg.dimRow = node('g', {}, svg);
@@ -220,12 +217,12 @@ function drawTrucks() {
       g = node('g', { class: 'truck', tabindex: 0, role: 'button' }, svg.trucks);
       g.stem = node('line', { class: 'stem' }, g);
       g.mark = node('path', {}, g);
-      g.outer = node('path', { class: 'bal-outer' }, g); // a double outline marks the selected truck
-      g.bal = node('path', { class: 'bal' }, g);
-      g.letter = node('text', { class: 'bal-letter', 'text-anchor': 'middle' }, g, '');
-      g.label = node('text', { class: 'bal-label' }, g);
-      g.mass = node('tspan', {}, g.label, '');
-      g.temp = node('tspan', {}, g.label, '');
+      g.tag = node('rect', { class: 'tag-bg', height: 30 }, g);
+      g.under = node('rect', { class: 'tag-sel', height: 4 }, g); // a bar under the tag marks the selected truck
+      g.label = node('text', { class: 'tag-text' }, g);
+      g.letter = node('tspan', { class: 'tag-letter' }, g.label, '');
+      g.mass = node('tspan', { dx: 7 }, g.label, '');
+      g.temp = node('tspan', { dx: 9 }, g.label, '');
       g.title = node('title', {}, g, '');
       const pick = () => { userPicked = true; select(s.device_id); };
       g.addEventListener('click', pick);
@@ -243,25 +240,25 @@ function drawTrucks() {
     g.dataset.st = st;
     g.setAttribute('aria-label', say);
     g.title.textContent = say;
-    // The balloon: the state's shape around the truck's letter, in its lane, on a leader down to the truck.
-    const by = ROW_Y[laneOf.get(s.device_id)] - cy;
-    const bx = Math.max(17 - cx, Math.min(0, W - 6 - cx - CHIP_W + 14));
-    g.bal.setAttribute('d', SHAPES[st]);
-    g.bal.setAttribute('transform', `translate(${bx},${by}) scale(1.75)`);
-    g.outer.setAttribute('d', SHAPES[st]);
-    g.outer.setAttribute('transform', `translate(${bx},${by}) scale(2.25)`);
-    g.letter.setAttribute('x', bx);
-    g.letter.setAttribute('y', by + (st === 'amber' ? 7 : 5));
+    // The tag sits in its lane above the profile, on a leader down to the truck.
     g.letter.textContent = s.label ?? '?';
-    g.label.setAttribute('x', bx + 20);
-    g.label.setAttribute('y', by + 5);
-    g.mass.textContent = tonnes(s);
-    g.temp.textContent = hot == null ? '' : `, ${hot} °F`;
-    g.temp.setAttribute('class', hot != null && hot >= 500 ? 'over' : '');
-    g.stem.setAttribute('x1', bx);
-    g.stem.setAttribute('y1', by + 15);
+    g.mass.textContent = tonnes(s).toUpperCase();
+    g.temp.textContent = hot == null ? '' : `${hot}°F`;
+    const w = g.label.getComputedTextLength() + 20;
+    const top = ROW_Y[laneOf.get(s.device_id)] - cy;
+    const left = Math.max(6 - cx, Math.min(-14, W - 6 - cx - w));
+    g.tag.setAttribute('x', left);
+    g.tag.setAttribute('y', top);
+    g.tag.setAttribute('width', w);
+    g.under.setAttribute('x', left);
+    g.under.setAttribute('y', top + 33);
+    g.under.setAttribute('width', w);
+    g.label.setAttribute('x', left + 10);
+    g.label.setAttribute('y', top + 21);
+    g.stem.setAttribute('x1', Math.max(left + 6, Math.min(0, left + w - 6)));
+    g.stem.setAttribute('y1', top + 30);
     g.stem.setAttribute('x2', 0);
-    g.stem.setAttribute('y2', -8);
+    g.stem.setAttribute('y2', -9);
     // The same shape on the road, so colour is never the only signal.
     g.mark.setAttribute('d', SHAPES[st]);
     g.mark.setAttribute('class', `mark ${st}`);
@@ -283,40 +280,11 @@ function heatAt(knots, m) {
   return knots.at(-1)[1];
 }
 
-// A revision cloud: the outline resampled every `step` px, each piece an arc
-// bulging outward (the outline runs left to right along the top, back along the bottom).
-function cloudPath(pts, step = 13) {
-  const ring = [...pts, pts[0]];
-  const seg = [];
-  for (let i = 1; i < ring.length; i++) seg.push(Math.hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1]));
-  const total = seg.reduce((a, b) => a + b, 0);
-  const n = Math.max(8, Math.round(total / step));
-  const at = (dist) => {
-    let i = 0;
-    while (i < seg.length - 1 && dist > seg[i]) { dist -= seg[i]; i++; }
-    const k = seg[i] ? Math.min(1, dist / seg[i]) : 0;
-    return [ring[i][0] + (ring[i + 1][0] - ring[i][0]) * k, ring[i][1] + (ring[i + 1][1] - ring[i][1]) * k];
-  };
-  const r = ((total / n) * 0.62).toFixed(1);
-  let d = '';
-  for (let j = 0; j <= n; j++) {
-    const [px, py] = at((total * j) / n);
-    d += j ? ` A${r},${r} 0 0 1 ${px.toFixed(1)},${py.toFixed(1)}` : `M${px.toFixed(1)},${py.toFixed(1)}`;
-  }
-  return d;
-}
-function roadPoints(from, to, dy) {
-  const pts = [[x(from), y(heightAt(from)) + dy]];
-  for (const p of corridor.points) if (p.c > from && p.c < to) pts.push([x(p.c), y(p.h) + dy]);
-  pts.push([x(to), y(heightAt(to)) + dy]);
-  return pts;
-}
-
 function drawAhead(s) {
   svg.hazard.replaceChildren();
   svg.brakeRow.replaceChildren();
   svg.dimRow.replaceChildren();
-  const label = node('text', { class: 't-label', x: 10, y: rowY(3) + 15 }, svg.brakeRow, s ? `Brakes ${s.label ?? '?'}, °F` : 'Brakes, °F');
+  const label = node('text', { class: 't-label', x: 10, y: rowY(3) + 18 }, svg.brakeRow, s ? `Brakes ${s.label ?? '?'}, °F` : 'Brakes, °F');
   if (!s || !Number.isFinite(s.t_now_hi_f) || !Number.isFinite(s.t_bottom_hi_f)) return;
   const L = corridor.length_m;
   const end = corridor.zones.find((z) => z.kind === 'descent')?.to_m ?? L;
@@ -331,40 +299,37 @@ function drawAhead(s) {
   node('title', {}, label, `Truck ${s.label}, brake forecast at its current speed (cautious calibration). The twin's numbers: ${s.t_now_hi_f} °F now${knots.length > 2 ? `, ${limit} °F at km ${km(fade)}` : ''}, ${s.t_bottom_hi_f} °F at the bottom. Between them the row reads a straight line.`);
 
   // Row: now at the truck, then each km ahead, then the bottom. Past the limit in red pen.
-  const cell = (at, f, key = false) => node('text', { class: `t-val${key ? ' key' : ''}${f >= limit ? ' over' : ''}`, x: at, y: rowY(3) + 15, 'text-anchor': 'middle' }, svg.brakeRow, String(Math.round(f)));
-  node('path', { class: 'now-mark', d: `M${cx - 5},${rowY(3)}L${cx + 5},${rowY(3)}L${cx},${rowY(3) + 5}Z` }, svg.brakeRow);
+  const cell = (at, f, key = false) => node('text', { class: `t-val${key ? ' key' : ''}${f >= limit ? ' over' : ''}`, x: at, y: rowY(3) + 18, 'text-anchor': 'middle' }, svg.brakeRow, String(Math.round(f)));
+  node('path', { class: 'now-mark', d: `M${cx - 7},${rowY(3)}L${cx + 7},${rowY(3)}L${cx},${rowY(3) + 7}Z` }, svg.brakeRow);
   cell(cx, s.t_now_hi_f, true);
   if (c < end - 50) {
     for (let k = Math.ceil(c / 1000); k * 1000 < end; k++) {
       const sx = x(k * 1000);
-      if (sx - cx > 40 && x(end) - sx > 40) cell(sx, heatAt(knots, k * 1000));
+      if (sx - cx > 46 && x(end) - sx > 46) cell(sx, heatAt(knots, k * 1000));
     }
     cell(x(end), s.t_bottom_hi_f, true);
   }
 
   const dy = rowY(4) + RH / 2;
-  const say = (text, at, cls, anchor = 'start') => node('text', { class: `dim-text ${cls}`, x: at, y: dy + 5, 'text-anchor': anchor }, svg.dimRow, text);
+  const say = (text, at, cls, anchor = 'start') => node('text', { class: `dim-text ${cls}`, x: at, y: dy + 6, 'text-anchor': anchor }, svg.dimRow, text);
   if (fade == null) { say('No fade before the bottom at this speed', cx + 10, 'ok'); return; }
-  // On the road: a revision cloud where the brakes are past the limit under both
-  // calibrations; a highlighter where only the cautious one says so (watch, don't call).
+  // On the road: a thick red stroke where the brakes are past the limit under both
+  // calibrations; road-sign yellow where only the cautious one says so (watch, don't call).
   const from = Math.max(fade, c);
   if (end - from > 30) {
-    if (both) {
-      const cloud = node('path', { class: 'cloud', d: cloudPath([...roadPoints(from, end, -16), ...roadPoints(from, end, 16).reverse()]) }, svg.hazard);
-      node('title', {}, cloud, `Truck ${s.label}: brakes past ${limit} °F under both calibrations from km ${km(from)} to the bottom, at its current speed`);
-    } else {
-      const hl = node('path', { class: 'hl', d: roadPath(from, end) }, svg.hazard);
-      node('title', {}, hl, `Truck ${s.label}: past ${limit} °F only under the cautious calibration from km ${km(from)}. Watch, don't call.`);
-    }
+    const band = node('path', { class: `hot-road ${both ? 'red' : 'amber'}`, d: roadPath(from, end) }, svg.hazard);
+    node('title', {}, band, both
+      ? `Truck ${s.label}: brakes past ${limit} °F under both calibrations from km ${km(from)} to the bottom, at its current speed`
+      : `Truck ${s.label}: past ${limit} °F only under the cautious calibration from km ${km(from)}. Watch, don't call.`);
   }
-  const cls = both ? 'red' : 'ink';
+  const cls = both ? 'red' : 'amber';
   if (fade <= c + 30 || s.eta_fade_s <= 0) { say(fade < c - 30 ? `Brakes past the limit since km ${km(fade)}` : `Brakes at the fade limit now, km ${km(fade)}`, cx + 10, cls); return; }
   // In the table: a dimension from the truck to its fade point, with extension lines.
   const fx = x(fade);
   node('line', { class: `ext ${cls}`, x1: fx, x2: fx, y1: y(heightAt(fade)) + 4, y2: rowY(5) }, svg.dimRow);
   node('line', { class: `ext ${cls}`, x1: cx, x2: cx, y1: rowY(4), y2: rowY(5) }, svg.dimRow);
   node('line', { class: `dim ${cls}`, x1: cx, x2: fx, y1: dy, y2: dy }, svg.dimRow);
-  node('path', { class: `head ${cls}`, d: `M${cx},${dy}l8,-3.5v7Z M${fx},${dy}l-8,-3.5v7Z` }, svg.dimRow);
+  node('path', { class: `head ${cls}`, d: `M${cx},${dy}l10,-4.5v9Z M${fx},${dy}l-10,-4.5v9Z` }, svg.dimRow);
   const eta = Number.isFinite(s.eta_fade_s) ? ` and ${dur(s.eta_fade_s)}` : '';
   const text = say(`${both ? 'Fade' : 'Cautious model: fade'} at km ${km(fade)}, ${km(fade - c)} km${eta} ahead`, (cx + fx) / 2, cls, 'middle');
   const w = text.getComputedTextLength();

@@ -18,11 +18,29 @@
     <symbol id="i-none" viewBox="-8 -8 16 16"><circle r="5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
   </svg>
 
+  <header class="bar">
+    <div class="id">
+      <h1><svg class="brand" viewBox="0 0 28 28" aria-hidden="true"><path class="brand-road" d="M2 7 L9 9.5 L13 14 L19 19 L26 21"/><path class="brand-fade" d="M17 3 V25"/></svg>Fade Line</h1>
+      <p>Adoshi ghat, Mumbai-bound, Mumbai–Pune Expressway</p>
+    </div>
+    <div class="status">
+      <span id="live-pill" class="pill"><span class="dot" aria-hidden="true"></span> <span id="live-text">LIVE</span></span>
+      <span class="num" id="clock">--:--:--</span>
+      <span id="pipe" class="pipe wait"><span class="dot" aria-hidden="true"></span> <span id="pipe-text">connecting</span></span>
+      <span class="tag">Simulated trucks</span>
+      <nav aria-label="Other views">
+        <a class="mode-link" href="/police.html">Traffic post</a>
+        <a class="mode-link" href="/sign">Roadside sign</a>
+        <a id="replay-link" class="mode-link button" href="?replay" hidden>Watch a recorded run</a>
+      </nav>
+    </div>
+  </header>
+
   <div class="sheet">
   <main class="stage">
   <div class="frame">
     <h2 class="sr">Longitudinal section of the descent, with each truck on it</h2>
-    <svg id="profile" viewBox="0 0 1200 700" role="img" aria-label="Longitudinal section of the descent: the road profile with each truck on it, and a table of chainage, level, grade and the selected truck's brake forecast"></svg>
+    <svg id="profile" viewBox="0 0 1200 620" role="img" aria-label="Longitudinal section of the descent: the road profile with each truck on it, and a table of chainage, level, grade and the selected truck's brake forecast"></svg>
     <div id="notice" class="notice" role="status" hidden>
       <p id="notice-title" class="notice-title"></p>
       <ul id="notice-lines"></ul>
@@ -36,29 +54,10 @@
 
   <aside class="side">
   <section class="alarms" aria-labelledby="alarms-title">
-      <h2 id="alarms-title" class="sr">Alarms</h2>
+      <h2 id="alarms-title" class="rail-title">Alarms</h2>
       <div id="cards" aria-live="polite"></div>
       <p id="no-alerts" class="quiet">No alarms. Amber trucks are watched, not called.</p>
     </section>
-  <header class="block">
-    <div class="b-title">
-      <h1><svg class="brand" viewBox="0 0 28 28" aria-hidden="true"><path class="brand-road" d="M2 7 L9 9.5 L13 14 L19 19 L26 21"/><path class="brand-fade" d="M17 3 V25"/></svg>Fade Line</h1>
-      <p>Brake heat on the Adoshi ghat descent, Mumbai-bound, Mumbai–Pune Expressway</p>
-    </div>
-    <div class="b-row">
-      <span id="live-pill" class="pill"><span class="dot" aria-hidden="true"></span> <span id="live-text">LIVE</span></span>
-      <span class="num" id="clock">--:--:--</span>
-      <span id="pipe" class="pipe wait"><span class="dot" aria-hidden="true"></span> <span id="pipe-text">connecting</span></span>
-    </div>
-    <div class="b-row">
-      <span class="tag">Simulated trucks</span>
-      <nav aria-label="Other views">
-        <a class="mode-link" href="/police.html">Traffic post</a>
-        <a class="mode-link" href="/sign">Roadside sign</a>
-        <a id="replay-link" class="mode-link" href="?replay" hidden>Watch a recorded run</a>
-      </nav>
-    </div>
-  </header>
   </aside>
 
   <div class="strip">
