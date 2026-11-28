@@ -152,7 +152,7 @@ cp .env.example .env   # then fill in the values (never commit .env)
 
 **Run the pipeline on Condense:** follow [`deploy/condense.md`](deploy/condense.md).
 
-**Run the same pipeline on your machine** against the Kafka in `.env`, one terminal each:
+**Run the same pipeline on your machine** against the Kafka in `.env`, one terminal each. On the hackathon sandbox the Kafka login can't create topics: create the 7 in the Kafka dashboard instead (Topics → Bulk create, 2 partitions, replication factor 1) and skip the first line.
 
 ```bash
 node tools/create-topics.js                         # the 7 topics, 2 partitions each

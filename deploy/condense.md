@@ -14,7 +14,7 @@ All topics carry the team prefix (`aryan-gorde_` here, set with `TOPIC_PREFIX`),
 ## Before you start
 
 - **Role:** creating and building an application needs the Developer role in the workspace; **publishing it needs Maintainer or Admin** (Condense docs, Applications → Roles and Permissions).
-- **Topics:** create the 7 topics with exactly 2 partitions, either in the Kafka sandbox UI or with `node tools/create-topics.js` from a machine whose `.env` has the Kafka settings.
+- **Topics:** create the 7 topics with exactly 2 partitions and replication factor 1 in the Kafka sandbox UI (Topics → Bulk create). The hackathon's Kafka login can read and write the team's topics but is not allowed to create them, so `node tools/create-topics.js` only works on a cluster where it is. (Done 29 Nov: the 7 topics exist.)
 - **Backend:** the backend (`MODE=web`) runs on Cloud Run (`deploy/cloudrun.sh`); its URL and token go into the two output deployments.
 - **Drafts:** at most 5 drafts at a time, and a draft idle for 3 hours is deleted. Keep the code in this repo, build, publish, then delete the draft.
 
