@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Fade Line · fleet desk</title>
+  <title>Fade Line: fleet desk</title>
   <link rel="stylesheet" href="/desk.css">
   <script src="/replay.js" defer></script>
   <script src="/desk.js" defer></script>
 </head>
-<body>
+<body class="camera">
   <svg class="sprite" aria-hidden="true" focusable="false">
     <symbol id="i-green" viewBox="-8 -8 16 16"><circle r="6.5" fill="currentColor"/></symbol>
     <symbol id="i-amber" viewBox="-8 -8 16 16"><path d="M0,-7.2L7.6,6.4H-7.6Z" fill="currentColor"/></symbol>
@@ -17,85 +17,70 @@
     <symbol id="i-off" viewBox="-8 -8 16 16"><path d="M2.9,-7L7,-2.9V2.9L2.9,7H-2.9L-7,2.9V-2.9L-2.9,-7Z" fill="currentColor"/><path d="M-4,-1.1H4V1.1H-4Z" class="ico-bar"/></symbol>
     <symbol id="i-none" viewBox="-8 -8 16 16"><circle r="5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
   </svg>
-  <header class="top">
-    <div class="title">
+
+  <header class="bar">
+    <div class="id">
       <h1><svg class="brand" viewBox="0 0 28 28" aria-hidden="true"><path class="brand-road" d="M2 7 L9 9.5 L13 14 L19 19 L26 21"/><path class="brand-fade" d="M17 3 V25"/></svg>Fade Line</h1>
-      <p>Mumbai–Pune Expressway · Mumbai-bound · ghat descent past Adoshi</p>
+      <p>Adoshi ghat, Mumbai-bound, on the Mumbai–Pune Expressway</p>
     </div>
     <div class="status">
-      <span class="tag">Simulated data</span>
-      <span class="muted">event time <span class="num" id="clock">--:--:--</span></span>
-      <span id="pipe" class="pipe wait"><span class="dot" aria-hidden="true"></span> <span id="pipe-text">connecting</span></span>
-      <a class="mode-link" href="/police.html">Traffic post view</a>
-      <a id="replay-link" class="mode-link" href="?replay" hidden>Watch a recorded run</a>
       <span id="live-pill" class="pill"><span class="dot" aria-hidden="true"></span> <span id="live-text">LIVE</span></span>
+      <span class="num" id="clock">--:--:--</span>
+      <span id="pipe" class="pipe wait"><span class="dot" aria-hidden="true"></span> <span id="pipe-text">connecting</span></span>
+      <span class="tag">Simulated trucks</span>
+      <nav aria-label="Other views">
+        <a class="mode-link" href="/police.html">Traffic post</a>
+        <a class="mode-link" href="/sign">Roadside sign</a>
+        <a id="replay-link" class="mode-link" href="?replay" hidden>Watch a recorded run</a>
+      </nav>
     </div>
   </header>
 
-  <main class="grid">
-    <section class="panel profile" aria-labelledby="profile-title">
-      <div class="panel-head">
-        <h2 id="profile-title" class="label">Elevation profile · trucks on the descent</h2>
-        <span id="profile-note" class="num muted small"></span>
-      </div>
-      <svg id="profile" viewBox="0 0 1200 540" role="img" aria-label="Side view of the descent with each truck's position and brake heat"></svg>
-      <div id="notice" class="notice" role="status" hidden>
-        <p id="notice-title" class="notice-title"></p>
-        <ul id="notice-lines"></ul>
-      </div>
-      <div id="empty" class="empty">
-        <p id="empty-text">Waiting for trucks from the Condense pipeline…</p>
-        <p id="empty-replay" hidden>Pipeline idle? <a href="?replay">Watch a recorded run</a>.</p>
-      </div>
+  <main class="stage">
+  <div class="frame">
+    <h2 class="sr">Trucks on the descent, seen as brake heat</h2>
+    <svg id="profile" viewBox="0 0 1200 560" role="img" aria-label="Side view of the descent with each truck's position and brake heat"></svg>
+    <section class="alarms" aria-labelledby="alarms-title">
+      <h2 id="alarms-title" class="sr">Alarms</h2>
+      <div id="cards" aria-live="polite"></div>
+      <p id="no-alerts" class="quiet">No alarms. Amber trucks are watched, not called.</p>
     </section>
-
-    <aside class="side">
-      <section class="panel" aria-labelledby="list-title">
-        <h2 id="list-title" class="label">Trucks on the descent (<span id="count">0</span>)</h2>
-        <table class="trucks">
-          <thead><tr><th>State</th><th>Truck</th><th class="r">t</th><th class="r">km/h</th><th class="r" title="Advisory speed from the cautious model, km/h">Safe</th></tr></thead>
-          <tbody id="truck-rows"></tbody>
-        </table>
-      </section>
-      <section class="panel alerts" aria-labelledby="alerts-title">
-        <h2 id="alerts-title" class="label">Alerts · RED, engine off and overspeed only</h2>
-        <div id="cards" aria-live="polite"></div>
-        <p id="no-alerts" class="muted small">No alerts. AMBER trucks are watched, not called.</p>
-      </section>
-    </aside>
-
-    <section class="panel strip" aria-labelledby="sel-title">
-      <h2 id="sel-title" class="sel-title"><span class="label">Selected</span> <span id="sel-name">no truck yet</span></h2>
-      <div class="strip-body">
-        <div class="thermo" id="thermo-now">
-          <div class="thermo-head"><span class="label">Brakes now</span> <span class="num" id="now-text">–</span></div>
-          <div class="bar"><div class="band"></div><div class="fade-mark"><span>fade 500 °F</span></div></div>
-        </div>
-        <div class="thermo" id="thermo-bottom">
-          <div class="thermo-head"><span class="label">At the bottom, at this speed</span> <span class="num" id="bottom-text">–</span></div>
-          <div class="bar"><div class="band"></div><div class="fade-mark"><span>fade 500 °F</span></div></div>
-        </div>
-        <div class="advisory" id="advisory" title="The fastest 5 km/h step that keeps the cautious model under the fade limit. Advice, not a legal limit.">
-          <div class="sign"><span class="num" id="adv-num">–</span><span class="unit">km/h</span></div>
-          <div class="label">Advisory</div>
-        </div>
-        <dl class="facts">
-          <div><dt>To the bottom</dt><dd class="num" id="f-bottom">–</dd></div>
-          <div><dt>Packet → brake state</dt><dd class="num" id="f-latency">–</dd></div>
-          <div><dt title="The same truck with no engine braking">If coasting</dt><dd class="num" id="f-coast">–</dd></div>
-        </dl>
-      </div>
-    </section>
+    <div id="notice" class="notice" role="status" hidden>
+      <p id="notice-title" class="notice-title"></p>
+      <ul id="notice-lines"></ul>
+    </div>
+    <div id="empty" class="empty">
+      <p id="empty-text">Waiting for trucks from the Condense pipeline.</p>
+      <p id="empty-replay" hidden>Pipeline idle? <a href="?replay">Watch a recorded run</a>.</p>
+    </div>
+  </div>
   </main>
 
-  <footer class="foot">
-    <span>Model: FHWA Grade Severity Rating System, two published calibrations · not field-validated · simulated trucks · road <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, elevation SRTM</span>
+  <section class="hud" aria-label="Selected truck">
+    <div class="who">
+      <h2 id="sel-name">No truck yet</h2>
+      <p id="sel-desc">Click a truck to read its brakes.</p>
+    </div>
+    <dl class="reads">
+      <div><dt>Brakes now</dt><dd class="num" id="now-text">–</dd></div>
+      <div><dt>At the bottom, at this speed</dt><dd class="num big" id="bottom-text">–</dd></div>
+      <div class="advisory" id="advisory" title="The fastest 5 km/h step that keeps the cautious model under the fade limit. Advice, not a legal limit.">
+        <dt>Advisory</dt><dd><span class="sign"><span class="num" id="adv-num">–</span><span class="unit">km/h</span></span></dd>
+      </div>
+      <div><dt>To the bottom</dt><dd class="num" id="f-bottom">–</dd></div>
+      <div><dt>Packet to brake state</dt><dd class="num" id="f-latency">–</dd></div>
+      <div><dt title="The same truck with no engine braking">If coasting</dt><dd class="num" id="f-coast">–</dd></div>
+    </dl>
+  </section>
+
+  <footer class="credits">
     <span class="legend">
-      <span class="s-green"><svg class="ico" aria-hidden="true"><use href="#i-green"/></svg>GREEN</span> within budget under both models
-      <span class="s-amber"><svg class="ico" aria-hidden="true"><use href="#i-amber"/></svg>AMBER</span> fade only under the cautious model
-      <span class="s-red"><svg class="ico" aria-hidden="true"><use href="#i-red"/></svg>RED</span> fade under both: call the driver
-      <span class="s-off"><svg class="ico" aria-hidden="true"><use href="#i-off"/></svg>ENGINE OFF</span>
+      <span class="s-green"><svg class="ico" aria-hidden="true"><use href="#i-green"/></svg>Green</span> fine under both models
+      <span class="s-amber"><svg class="ico" aria-hidden="true"><use href="#i-amber"/></svg>Amber</span> fades only under the cautious model
+      <span class="s-red"><svg class="ico" aria-hidden="true"><use href="#i-red"/></svg>Red</span> fades under both, call the driver
+      <span class="s-off"><svg class="ico" aria-hidden="true"><use href="#i-off"/></svg>Engine off</span>
     </span>
+    <span><span id="profile-note" class="num"></span> Brake model: FHWA Grade Severity Rating System, two published calibrations, not field-validated. Road <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, elevation SRTM.</span>
   </footer>
 </body>
 </html>

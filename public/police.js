@@ -104,7 +104,7 @@ function drawApproachTrucks(liveHot) {
     const g = node('g', { class: `ap-truck${a ? ' hot' : ''}`, transform: `translate(${ax(s.chainage_m).toFixed(1)},${ay(heightAt(s.chainage_m)).toFixed(1)})` }, ap.trucks);
     node('circle', { r: a ? 7 : 4.5 }, g);
     if (a) {
-      const label = `${s.label ?? '?'} · ${s.zone_kind === 'bottom' ? 'ARRIVING' : mmss(Math.max(0, s.eta_bottom_s))}`;
+      const label = `${s.label ?? '?'} ${s.zone_kind === 'bottom' ? 'arriving' : `in ${mmss(Math.max(0, s.eta_bottom_s))}`}`;
       const i = lead.indexOf(s.device_id);
       const cx = i === 0 ? 30 : i === 1 ? -30 : 0;
       const cy = i > 1 ? -70 : -44;
@@ -144,20 +144,20 @@ function card(a) {
   ico(engineOff ? 'off' : 'red', h);
   h.append('HOT TRUCK INBOUND');
   const speed = Math.round((s ?? a).speed_kmh);
-  el('p', 'who', `${truckName(a)} · ${a.mass_kg ? `${Math.round(a.mass_kg / 1000)} t` : '–'} · ${speed} km/h`, div);
+  el('p', 'who', `${truckName(a)}, ${a.mass_kg ? `${Math.round(a.mass_kg / 1000)} t` : '–'}, ${speed} km/h`, div);
   for (const r of a.reasons ?? []) el('p', 'why', (WHY[r] ?? (() => r))(s ?? a), div);
   const doLine = el('p', 'do', null, div);
   el('strong', null, 'Do: ', doLine);
-  doLine.append('hold traffic at the merge · move stopped vehicles off the carriageway · keep the shoulder clear.');
+  doLine.append('hold traffic at the merge, move stopped vehicles off the carriageway, keep the shoulder clear.');
   const box = el('div', 'eta', null, div);
   const atBottom = (s ?? a).zone_kind === 'bottom';
   if (atBottom) div.classList.add('arrived');
   el('span', 'num', atBottom ? 'ARRIVING' : Number.isFinite(eta) ? mmss(Math.max(0, eta)) : '–', box);
-  const left = s ? ` · ${km(Math.max(0, s.eta_bottom_s * s.speed_kmh / 3.6))} km` : '';
+  const left = s ? `, ${km(Math.max(0, s.eta_bottom_s * s.speed_kmh / 3.6))} km` : '';
   el('span', 'label', atBottom ? 'in the bottom zone' : `to the bottom${left}`, box);
   const meta = el('div', 'meta', null, div);
   const lat = (a.decided_ts - (a.sent_ts ?? a.event_ts)) / 1000;
-  el('span', null, `alerted ${clock(a.event_ts)} at km ${km(a.chainage_m)}${lat >= 0 && lat < 60 ? ` · ${lat.toFixed(1)} s after the packet` : ''}`, meta);
+  el('span', null, `Alerted ${clock(a.event_ts)} at km ${km(a.chainage_m)}${lat >= 0 && lat < 60 ? `, ${lat.toFixed(1)} s after the packet` : ''}.`, meta);
   const btn = el('button', null, acked.has(a.episode_id) ? 'Acknowledged' : 'Acknowledge', meta);
   btn.type = 'button';
   btn.addEventListener('click', () => { acked.add(a.episode_id); render(); });
@@ -204,7 +204,7 @@ function schedule() {
 function tickStatus() {
   const fresh = Date.now() - lastRecordAt < 30_000;
   $('pipe').className = `pipe ${!connected ? 'down' : fresh ? 'ok' : 'wait'}`;
-  $('pipe-text').textContent = !connected ? 'reconnecting' : fresh ? 'pipeline OK' : 'connected · no data in 30 s';
+  $('pipe-text').textContent = !connected ? 'reconnecting' : fresh ? 'pipeline OK' : 'connected, no data in 30 s';
 }
 
 function connect() {

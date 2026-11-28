@@ -3,7 +3,7 @@
 // in through textContent and SVG through createElementNS: no HTML from data.
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const W = 1200;
-const H = 540;
+const H = 560;
 const M = { l: 64, r: 96, t: 112, b: 64 }; // right margin holds the temperature scale
 const ROW_Y = [34, 60, 86]; // truck chips sit in lanes above the plot, like town names on a stage profile
 const CHIP_W = 66;
@@ -164,7 +164,7 @@ function drawProfile() {
   }
   for (const z of corridor.zones.filter((zz) => zz.kind === 'bottom')) {
     node('rect', { class: 'zone-bottom', x: x(z.from_m), y: M.t, width: x(z.to_m) - x(z.from_m), height: H - M.t - M.b }, svg);
-    node('text', { class: 'zone-text', x: (x(z.from_m) + x(z.to_m)) / 2, y: M.t + 16, 'text-anchor': 'middle' }, svg, 'BOTTOM');
+    node('text', { class: 'zone-text', x: (x(z.from_m) + x(z.to_m)) / 2, y: H - M.b - 30, 'text-anchor': 'middle' }, svg, 'Bottom');
   }
   // The ground, sliced every 500 m and shaded by its grade: the steep pitches read at a glance.
   for (let a = 0; a < L; a += 500) {
@@ -180,7 +180,7 @@ function drawProfile() {
     const tx = x((t.from_m + t.to_m) / 2);
     const ty = y(heightAt(t.from_m));
     node('line', { class: 'leader', x1: tx, x2: tx, y1: ty - 30, y2: ty - 7 }, svg);
-    node('text', { class: 'zone-text', x: tx, y: ty - 36, 'text-anchor': 'middle' }, svg, 'ADOSHI TUNNEL');
+    node('text', { class: 'zone-text', x: tx, y: ty - 36, 'text-anchor': 'middle' }, svg, 'Adoshi tunnel');
   }
   node('text', { class: 'end-text', x: x(0) + 6, y: y(heightAt(0)) - 10 }, svg, `${Math.round(heightAt(0))} m`);
   node('text', { class: 'end-text', x: x(L) - 6, y: y(heightAt(L)) - 10, 'text-anchor': 'end' }, svg, `${Math.round(heightAt(L))} m`);
@@ -195,7 +195,7 @@ function drawProfile() {
     if (x(b) - x(a) > 36) node('text', { class: 'grade-text', x: (x(a) + x(b)) / 2, y: sy + 14, 'text-anchor': 'middle' }, svg, `${g.toFixed(1)}%`);
   }
   const exaggeration = ((H - M.t - M.b) / (hMax - hMin)) / ((W - M.l - M.r) / L);
-  $('profile-note').textContent = `vertical ×${Math.round(exaggeration)} · ${Math.round(corridor.drop_m)} m drop over ${km(L)} km`;
+  $('profile-note').textContent = `Heights drawn ×${Math.round(exaggeration)}: the road drops ${Math.round(corridor.drop_m)} m in ${km(L)} km.`;
 
   // The camera's temperature scale down the right edge: fade limit marked, each truck pinned to it.
   const bx = W - M.r + 40;
@@ -276,7 +276,7 @@ function drawTrucks() {
     d.g.classList.toggle('selected', sel);
     d.g.dataset.st = st;
     d.g.setAttribute('aria-label', `${name(s)}, ${STATE_INFO[st].word}`);
-    d.g.title.textContent = `${name(s)} · ${STATE_INFO[st].word}`;
+    d.g.title.textContent = `${name(s)}, ${STATE_INFO[st].word}`;
     // Chip in its lane above the plot, with a leader line down to the truck.
     const top = ROW_Y[laneOf.get(s.device_id)] - cy;
     const left = Math.min(-CHIP_W / 2, W - 2 - cx - CHIP_W);
@@ -317,6 +317,15 @@ function drawTrucks() {
     const g = node('g', { class: `scale-mark${s.device_id === selected ? ' selected' : ''}`, transform: `translate(${W - M.r + 37 - dx},${yy.toFixed(1)})` }, svg.scaleMarks);
     node('path', { d: 'M0,0L-6,-4.5V4.5Z' }, g);
     node('text', { x: -9, y: 4, 'text-anchor': 'end' }, g, s.label ?? '?');
+  }
+  // For the selected truck, where its brakes end up at the bottom: a hollow pin and a span on the scale.
+  const sel = trucks.get(selected);
+  if (sel && Number.isFinite(sel.t_bottom_hi_f) && Number.isFinite(sel.t_now_hi_f) && onRoad().includes(sel)) {
+    const bx = W - M.r + 40;
+    node('line', { class: 'scale-span', x1: bx + 6, x2: bx + 6, y1: svg.ty(sel.t_now_hi_f), y2: svg.ty(sel.t_bottom_hi_f) }, svg.scaleMarks);
+    const g = node('g', { class: 'scale-mark bottom', transform: `translate(${bx - 3},${svg.ty(sel.t_bottom_hi_f).toFixed(1)})` }, svg.scaleMarks);
+    node('path', { d: 'M0,0L-6,-4.5V4.5Z' }, g);
+    node('text', { x: -9, y: 4, 'text-anchor': 'end' }, g, 'bottom');
   }
   $('empty').hidden = live.size > 0;
 }
@@ -368,8 +377,8 @@ function drawFadeLines(s) {
   drawHazard(s);
   if (show(svg.fade, s?.fade_at_hi_m)) {
     const both = s.peak_lo_f > s.fade_limit_f;
-    const eta = !Number.isFinite(s.eta_fade_s) ? '' : s.eta_fade_s <= 0 ? ' · NOW' : ` · ${dur(s.eta_fade_s)}`;
-    svg.fadeText.textContent = `FADE LINE${both ? '' : ' (cautious model)'} · km ${km(s.fade_at_hi_m)}${eta}`;
+    const eta = !Number.isFinite(s.eta_fade_s) ? '' : s.eta_fade_s <= 0 ? ', now' : ` in ${dur(s.eta_fade_s)}`;
+    svg.fadeText.textContent = `${both ? 'Brakes fade' : 'Cautious model: fade'} at km ${km(s.fade_at_hi_m)}${eta}`;
     // The tag stays inside the frame near either end.
     const w = svg.fadeText.getComputedTextLength() + 20;
     const fx = x(s.fade_at_hi_m);
@@ -386,6 +395,7 @@ function drawFadeLines(s) {
 
 const rowEls = new Map(); // device_id → <tr>, reused so a click is never lost to a re-render
 function drawList() {
+  if (!$('truck-rows')) return; // the camera view has no list: trucks are picked on the image
   const rows = ranked();
   $('count').textContent = rows.length;
   const body = $('truck-rows');
@@ -416,6 +426,7 @@ function drawList() {
 }
 
 function setBar(el, lo, hi, st) {
+  if (!el) return;
   const scale = (f) => heatT(f) * 100; // the camera's 100–800 °F scale
   const band = el.querySelector('.band');
   band.className = `band ${st === 'off' ? 'red' : st}`;
@@ -428,12 +439,14 @@ function setBar(el, lo, hi, st) {
 function drawStrip() {
   const s = trucks.get(selected);
   if (!s || !Number.isFinite(s.t_now_hi_f)) {
-    $('sel-name').textContent = s ? `${name(s)} · waiting for the brake model` : 'no truck yet';
+    $('sel-name').textContent = s ? name(s) : 'No truck yet';
+    $('sel-desc').textContent = s ? 'Waiting for the brake model.' : 'Click a truck to read its brakes.';
     return;
   }
   const st = stateOf(s);
   const engine = s.ignition ? 'engine braking assumed in gear' : 'ignition off: no engine braking';
-  $('sel-name').textContent = `${name(s)} · ${tonnes(s)}${s.truck_desc ? ` · ${s.truck_desc.replace(/^\d+ t /, '')}` : ''} · ${engine}`;
+  $('sel-name').textContent = name(s);
+  $('sel-desc').textContent = `${tonnes(s)}${s.truck_desc ? ` ${s.truck_desc.replace(/^\d+ t /, '')}` : ''}, ${engine}.`;
   $('now-text').textContent = `${s.t_now_lo_f}–${s.t_now_hi_f} °F`;
   $('bottom-text').textContent = `${s.t_bottom_lo_f}–${s.t_bottom_hi_f} °F`;
   const nowSt = s.t_now_lo_f > 500 ? 'red' : s.t_now_hi_f > 500 ? 'amber' : 'green';
@@ -442,7 +455,7 @@ function drawStrip() {
   $('adv-num').textContent = s.safe_kmh > 0 ? s.safe_kmh : 'STOP';
   document.querySelector('#advisory .unit').hidden = !(s.safe_kmh > 0);
   const mins = Math.round(s.eta_bottom_s / 60);
-  $('f-bottom').textContent = s.zone_kind === 'bottom' ? 'at the bottom' : `${km(corridor.length_m - s.chainage_m)} km · ${mins < 1 ? '<1' : mins} min`;
+  $('f-bottom').textContent = s.zone_kind === 'bottom' ? 'at the bottom' : `${km(corridor.length_m - s.chainage_m)} km, ${mins < 1 ? '<1' : mins} min`;
   // From when the tracker sent the packet (our simulator stamps sent_ts; a real
   // tracker's event time is close to it) to when the twin decided.
   const lat = (s.decided_ts - (s.sent_ts ?? s.event_ts)) / 1000;
@@ -463,7 +476,7 @@ function card(a) {
   };
   if (a.rule === 'ENGINE_OFF') {
     div.classList.add('critical');
-    head('off', `ENGINE OFF WHILE ROLLING · ${name(a)}`);
+    head('off', `Engine off while rolling: ${name(a)}`);
     p(`Ignition off at km ${km(a.chainage_m)}, ${Math.round(a.speed_kmh)} km/h, inside the ghat.`);
     p('No engine braking; the air tanks stop refilling.');
     p('Call now: "Engine chalu karo, gear mein daalo."', 'script');
@@ -471,7 +484,7 @@ function card(a) {
   } else if (a.rule === 'FADE_RISK') {
     div.classList.add('red');
     const n = s.descent_id === a.descent_id ? s : a; // live numbers while the same descent goes on
-    head('red', `RED · ${name(a)} · ${tonnes(s)}`, Number.isFinite(n.eta_fade_s) ? (n.eta_fade_s > 0 ? mmss(n.eta_fade_s) : 'NOW') : null);
+    head('red', `${name(a)}, ${tonnes(s)}, is red`, Number.isFinite(n.eta_fade_s) ? (n.eta_fade_s > 0 ? mmss(n.eta_fade_s) : 'NOW') : null);
     const eta = Number.isFinite(n.eta_fade_s) ? `, in about ${about(n.eta_fade_s)}` : '';
     p(n.fade_at_hi_m == null || n.eta_fade_s <= 0 ? 'Brakes at the fade limit now.' : `Brakes reach fade at km ${km(n.fade_at_hi_m)} at ${Math.round(n.speed_kmh)} km/h${eta}.`);
     p(n.safe_kmh > 0 ? `Safe speed now: ${n.safe_kmh} km/h, low gear.` : 'Stop at the next safe place and let the brakes cool.');
@@ -479,14 +492,14 @@ function card(a) {
     p(n.safe_kmh > 0 ? `(Slow to ${n.safe_kmh}, shift down.)` : '(Pull over, let the brakes cool.)', 'gloss');
   } else {
     div.classList.add('amber');
-    head('amber', `Over safe speed · ${name(a)}`);
+    head('amber', `${name(a)} is over the safe speed`);
     p(`${Math.round(a.speed_kmh)} km/h, faster than even the optimistic model allows, for 20 s. Advisory ${a.safe_kmh} km/h.`);
   }
   const meta = html('div', 'meta', null, div);
   const lat = (a.decided_ts - (a.sent_ts ?? a.event_ts)) / 1000;
-  const how = a.rule === 'ENGINE_OFF' ? 'on the ignition-off packet' : `raised at km ${km(a.chainage_m)}`;
+  const how = a.rule === 'ENGINE_OFF' ? 'On the ignition-off packet' : `Raised at km ${km(a.chainage_m)}`;
   const post = [...police.values()].some((p) => p.descent_id === a.descent_id && p.state === 'FIRING' && p.reasons?.includes(a.rule));
-  html('span', null, `${a.late ? 'late (history) · ' : ''}${how}${lat >= 0 && lat < 60 ? ` · ${lat.toFixed(1)} s` : ''}${post ? ' · traffic post alerted' : ''}`, meta);
+  html('span', null, `${a.late ? 'Late, from history. ' : ''}${how}${lat >= 0 && lat < 60 ? `, ${lat.toFixed(1)} s after the packet` : ''}.${post ? ' Traffic post alerted.' : ''}`, meta);
   const btn = html('button', null, acked.has(a.episode_id) ? 'Acknowledged' : 'Acknowledge', meta);
   btn.type = 'button';
   btn.addEventListener('click', () => { acked.add(a.episode_id); drawCards(); });
@@ -547,7 +560,7 @@ function noteRestart(v, old) {
     ? `${name(v)}: ${old.t_now_lo_f}–${old.t_now_hi_f} °F at km ${km(old.chainage_m)} before, ${v.t_now_lo_f}–${v.t_now_hi_f} °F at km ${km(v.chainage_m)} after`
     : `${name(v)}: ${v.t_now_lo_f}–${v.t_now_hi_f} °F at km ${km(v.chainage_m)}`);
   const at = new Date(v.twin_run);
-  $('notice-title').textContent = `↻ Brake twin restarted${Number.isNaN(at.getTime()) ? '' : ` at ${at.toLocaleTimeString('en-GB')}`} · rebuilt by replaying its topic · heat carried over, not from cold`;
+  $('notice-title').textContent = `Brake twin restarted${Number.isNaN(at.getTime()) ? '' : ` at ${at.toLocaleTimeString('en-GB')}`}. It rebuilt itself by replaying its topic, so the heat carried over instead of starting cold.`;
   $('notice-lines').replaceChildren(...[...restart.lines.values()].map((t) => html('li', null, t)));
   $('notice').hidden = false;
   clearTimeout(restart.timer);
@@ -579,7 +592,7 @@ function tickStatus() {
   const pipe = $('pipe');
   const fresh = Date.now() - lastRecordAt < 30_000;
   pipe.className = `pipe ${!connected ? 'down' : fresh ? 'ok' : 'wait'}`;
-  $('pipe-text').textContent = !connected ? 'reconnecting' : fresh ? 'pipeline OK' : 'connected · no data in 30 s';
+  $('pipe-text').textContent = !connected ? 'reconnecting' : fresh ? 'pipeline OK' : 'connected, no data in 30 s';
 }
 
 function connect() {

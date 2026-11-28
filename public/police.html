@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Fade Line · traffic post</title>
+  <title>Fade Line: traffic post</title>
   <link rel="stylesheet" href="/desk.css">
   <link rel="stylesheet" href="/police.css">
   <script src="/replay.js" defer></script>
@@ -18,10 +18,10 @@
   <header class="top">
     <div class="title">
       <h1><svg class="brand" viewBox="0 0 28 28" aria-hidden="true"><path class="brand-road" d="M2 7 L9 9.5 L13 14 L19 19 L26 21"/><path class="brand-fade" d="M17 3 V25"/></svg>Fade Line</h1>
-      <p>Traffic post · bottom of the ghat</p>
+      <p>Traffic post at the bottom of the ghat</p>
     </div>
     <div class="status">
-      <span class="tag">Simulated data</span>
+      <span class="tag">Simulated trucks</span>
       <span class="muted">event time <span class="num" id="clock">--:--:--</span></span>
       <span id="pipe" class="pipe wait"><span class="dot" aria-hidden="true"></span> <span id="pipe-text">connecting</span></span>
       <a class="mode-link" href="/">Fleet desk view</a>
@@ -33,7 +33,7 @@
 
   <main class="post">
     <section class="panel inbound" aria-labelledby="in-title">
-      <h2 class="label">The approach · last 7 km above the post</h2>
+      <h2 class="label">The approach: the last 7 km above the post</h2>
       <svg id="approach" class="approach" viewBox="0 0 1000 170" role="img" aria-label="Side view of the last 7 km above the traffic post, with trucks on it"></svg>
       <h2 id="in-title" class="label">Hot trucks inbound (<span id="count">0</span>)</h2>
       <div id="hot" aria-live="assertive"></div>
@@ -51,7 +51,7 @@
   </main>
 
   <footer class="foot">
-    <span>Model: FHWA Grade Severity Rating System, two published calibrations · not field-validated · simulated trucks · road <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, elevation SRTM</span>
+    <span>Model: FHWA Grade Severity Rating System, two published calibrations, not field-validated. Simulated trucks. Road <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, elevation SRTM</span>
     <span>Fed by the HOT_TRUCK_INBOUND rule on the pipeline's police route</span>
   </footer>
 </body>

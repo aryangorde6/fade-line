@@ -140,7 +140,7 @@ function keep(rec) {
 function tickStatus() {
   const fresh = Date.now() - lastRecordAt < 30_000;
   $('pipe').className = `pipe ${!connected ? 'down' : fresh ? 'ok' : 'wait'}`;
-  $('pipe-text').textContent = !connected ? 'reconnecting' : fresh ? 'pipeline OK' : 'connected · no data in 30 s';
+  $('pipe-text').textContent = !connected ? 'reconnecting' : fresh ? 'pipeline OK' : 'connected, no data in 30 s';
 }
 
 function connect() {

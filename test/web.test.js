@@ -173,9 +173,9 @@ test('the road profile and the fonts are served for the screen', async () => {
   const c = await (await fetch(`${base}/corridor.json`)).json();
   assert.equal(c.length_m, 12700);
   assert.deepEqual(Object.keys(c.points[0]), ['c', 'h']);
-  const font = await fetch(`${base}/fonts/IBMPlexMono-Regular.otf`);
+  const font = await fetch(`${base}/fonts/Overpass-Regular.woff2`);
   assert.equal(font.status, 200);
-  assert.equal(font.headers.get('content-type'), 'font/otf');
+  assert.equal(font.headers.get('content-type'), 'font/woff2');
   for (const page of ['/', '/pipe.html', '/desk.js', '/desk.css', '/police.html', '/sign.js', '/sign.css']) assert.equal((await fetch(`${base}${page}`)).status, 200, page);
   // The roadside sign has a short address and the same CSP as every page.
   const sign = await fetch(`${base}/sign`);
