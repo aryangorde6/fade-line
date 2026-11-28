@@ -2,240 +2,231 @@
 @font-face { font-family: 'Overpass'; src: url('/fonts/Overpass-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 @font-face { font-family: 'Overpass'; src: url('/fonts/Overpass-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 
-/* The daylight version of an infrared brake-screening camera. The fleet desk
-   sits in a bright office and the traffic post is read outdoors on a tablet, so
-   the image is light. Heat is still the only colour: cold blends into the
-   ground and hot deepens through yellow, orange and red to violet, the way
-   weather maps show extreme heat; the 500 °F fade limit sits in the red.
-   GREEN/AMBER/RED are alarm overlays with their own shapes. The type is
-   Overpass, drawn from highway-sign lettering. */
+/* The screens are a road engineer's longitudinal section (L-section) of the
+   descent, printed like an ammonia print and marked up by the checker:
+   - blue-violet ink: every fact about the road (profile, grid, table, text);
+   - red pen: only what someone must act on now (RED, ENGINE OFF, the stretch
+     past the fade limit, the countdown);
+   - yellow highlighter: AMBER, watch but don't call;
+   - green ink: trucks that are fine.
+   Flat like paper: no shadows, gradients or rounded corners; line weight is the
+   only depth. The type is Overpass, from highway-sign lettering. */
 :root {
-  --canvas: #F5F6F8; --paper: #FAFAFB; --paper-2: #FFFFFF; --line: #D3D7DE;
-  --ink: #15181D; --muted: #586070; --grid: #DDE0E6; --grid-minor: #EAECF0;
-  --green: #12784A; --amber: #965800; --amber-fill: #EDA21C; --red: #C0281D; --red-fill: #C0281D;
-  --accent: #3B3FA6; --road: #3B424D; --hot: #B8360F;
-  --heat: linear-gradient(90deg, #ECE9E2 0%, #F2DC8C 14%, #F4BC45 28%, #EE8F26 42%, #DC4A26 57%, #B5202F 71%, #7B1145 86%, #3B0B4C 100%);
-  --sans: 'Overpass', system-ui, sans-serif; --mono: 'Overpass', system-ui, sans-serif;
+  --paper: #F7F7F2; --ink: #2D3A8C; --ink-2: #59629A;
+  --rule: rgba(45, 58, 140, 0.32); --grid: rgba(45, 58, 140, 0.13); --grid-minor: rgba(45, 58, 140, 0.06);
+  --red: #CC2418; --hi: #F5D33C; --green: #1D7A47;
+  --sans: 'Overpass', system-ui, sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body {
-  background: var(--canvas); color: var(--ink); font: 15px/1.4 var(--sans);
-  display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh;
-}
+body { background: var(--paper); color: var(--ink); font: 15px/1.4 var(--sans); }
 .num { font-variant-numeric: tabular-nums; }
-::selection { background: rgba(238, 143, 38, 0.3); color: var(--ink); }
-* { scrollbar-width: thin; scrollbar-color: #C2C8D1 transparent; }
-a { color: var(--accent); text-underline-offset: 3px; }
+::selection { background: rgba(245, 211, 60, 0.65); color: var(--ink); }
+* { scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+a { color: var(--ink); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ico { width: 12px; height: 12px; flex: none; vertical-align: -1px; margin-right: 6px; }
 .ico-bar { fill: var(--paper); }
-.muted { color: var(--muted); }
+.muted { color: var(--ink-2); }
 .small { font-size: 13px; }
-.label { font-size: 14px; font-weight: 600; color: var(--ink); margin: 0; }
+.label { font-size: 14px; font-weight: 600; margin: 0; }
 .r { text-align: right; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
-.brand { width: 26px; height: 26px; }
+.brand { width: 24px; height: 24px; }
 .brand-road { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.brand-fade { stroke: #DC4A26; stroke-width: 2.5; stroke-linecap: round; }
-.tag { font-size: 13px; font-weight: 600; padding: 1px 8px 0; border: 1px solid var(--amber); color: var(--amber); }
-.pill { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; }
+.brand-fade { stroke: var(--red); stroke-width: 2.5; stroke-linecap: round; }
+.tag { font-size: 13px; font-weight: 600; padding: 1px 6px 0; border: 1px solid var(--ink); white-space: nowrap; }
+.pill { font-size: 13px; font-weight: 700; }
 .pill .dot { color: var(--red); margin-right: 3px; animation: rec 1.6s steps(2, jump-none) infinite; }
-.pill.replay .dot { color: var(--accent); animation: none; }
+.pill.replay .dot { color: var(--ink); animation: none; }
 .pipe .dot { margin-right: 3px; }
 .pipe.ok .dot { color: var(--green); }
-.pipe.wait .dot { color: var(--amber); }
+.pipe.wait .dot { color: transparent; outline: 1.5px solid var(--ink-2); outline-offset: -1.5px; }
 .pipe.down .dot { color: var(--red); }
 @keyframes rec { 50% { opacity: 0.25; } }
-.mode-link { font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; border-bottom: 1px solid currentColor; }
-.mode-link:hover { color: var(--ink); }
-.mode-link:focus-visible, .empty a:focus-visible, .credits a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.s-green { color: var(--green); } .s-amber { color: var(--amber); } .s-red { color: var(--red); } .s-off { color: var(--red); font-weight: 600; } .s-none { color: var(--muted); }
+.mode-link { font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; white-space: nowrap; }
+.mode-link:hover { text-decoration-thickness: 2px; }
+.s-green { color: var(--green); } .s-red { color: var(--red); } .s-off { color: var(--red); font-weight: 600; } .s-none { color: var(--ink-2); }
+.s-amber { color: var(--ink); }
+.s-amber .ico { color: var(--hi); stroke: var(--ink); stroke-width: 1px; }
 
-/* ---- The fleet desk: one camera image, everything else laid over it ---- */
-body.camera { grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100vh; min-height: 600px; overflow: hidden; }
-.bar { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 14px 28px 8px; }
-.bar .id { display: flex; align-items: baseline; gap: 16px; min-width: 0; }
-.bar h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; display: flex; align-items: center; gap: 10px; }
-.bar .id p { margin: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bar .status { display: flex; align-items: center; gap: 20px; white-space: nowrap; }
-.bar nav { display: flex; gap: 16px; }
+/* ---- The fleet desk: one drawing sheet ---- */
+body.desk { height: 100vh; min-height: 600px; overflow: hidden; padding: 12px; }
+.sheet { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 22vw, 420px); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'stage side' 'strip side'; border: 1.5px solid var(--ink); outline: 0.75px solid var(--ink); outline-offset: 3px; }
 
-/* The stage gives the image all the room left; the frame takes the image's own
-   shape inside it, so overlays placed in % land on the same spot of the road. */
-.stage { container-type: size; min-height: 0; display: grid; place-items: center; padding: 4px 28px 0; }
-/* The viewfinder: corner brackets around the image, no box. */
-.frame {
-  --c: rgba(21, 24, 29, 0.45);
-  position: relative; width: min(100cqw, 100cqh * 2.142857); aspect-ratio: 1200 / 560;
-  background:
-    linear-gradient(var(--c), var(--c)) left top / 22px 1.5px no-repeat,
-    linear-gradient(var(--c), var(--c)) left top / 1.5px 22px no-repeat,
-    linear-gradient(var(--c), var(--c)) right top / 22px 1.5px no-repeat,
-    linear-gradient(var(--c), var(--c)) right top / 1.5px 22px no-repeat,
-    linear-gradient(var(--c), var(--c)) left bottom / 22px 1.5px no-repeat,
-    linear-gradient(var(--c), var(--c)) left bottom / 1.5px 22px no-repeat,
-    linear-gradient(var(--c), var(--c)) right bottom / 22px 1.5px no-repeat,
-    linear-gradient(var(--c), var(--c)) right bottom / 1.5px 22px no-repeat;
-}
+/* The stage gives the drawing all the room left; the frame keeps the drawing's
+   own shape inside it, so the notes placed in % stay on the same spot. */
+.stage { grid-area: stage; container-type: size; min-height: 0; display: grid; place-items: center; padding: 8px 12px 4px; }
+.frame { position: relative; width: min(100cqw, 100cqh * 1.714286); aspect-ratio: 1200 / 700; }
 .frame > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-/* Alarms drop into the empty sky at the top right, where the road has already fallen away. */
-.alarms { position: absolute; top: 21%; right: 10%; width: min(370px, 34%); max-height: 47%; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px; }
-#cards { display: flex; flex-direction: column; gap: 8px; }
-.quiet { margin: 0; color: var(--muted); font-size: 14px; text-align: right; }
-.notice { position: absolute; left: 7%; bottom: 24%; max-width: min(480px, 46%); background: var(--paper-2); border: 1px solid var(--accent); box-shadow: 0 8px 20px -10px rgba(21, 24, 29, 0.3); padding: 10px 14px; font-size: 14px; animation: drop 220ms cubic-bezier(0.16, 1, 0.3, 1); }
-.notice-title { margin: 0 0 4px; font-weight: 600; color: var(--accent); }
-.notice ul { margin: 0; padding-left: 16px; color: var(--muted); }
+/* The right-hand column of the sheet: the checker's notes (the alarms) on top,
+   the title block at the foot, where a drawing keeps them. */
+.side { grid-area: side; display: flex; flex-direction: column; min-height: 0; border-left: 1.5px solid var(--ink); }
+.alarms { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; }
+#cards { display: flex; flex-direction: column; gap: 12px; }
+.quiet { margin: 0; color: var(--ink-2); font-size: 14px; }
+.notice { position: absolute; left: 12%; bottom: 25%; max-width: min(480px, 44%); background: var(--paper); border: 1px solid var(--ink); padding: 10px 14px; font-size: 14px; animation: drop 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.notice-title { margin: 0 0 4px; font-weight: 600; }
+.notice ul { margin: 0; padding-left: 16px; color: var(--ink-2); }
 .notice li { margin: 2px 0; }
-.empty { position: absolute; inset: 44% 0 auto; text-align: center; color: var(--muted); margin: 0; pointer-events: none; font-size: 16px; }
+.empty { position: absolute; inset: 6% 0 auto; text-align: center; color: var(--ink-2); margin: 0; pointer-events: none; font-size: 16px; }
 .empty p { margin: 0 0 6px; }
 .empty a { pointer-events: auto; }
 
-/* An alarm: a white slip laid over the image, its colour from the rule. */
-.card { background: var(--paper-2); border: 1px solid var(--line); box-shadow: 0 8px 20px -10px rgba(21, 24, 29, 0.3); padding: 10px 14px 10px; animation: drop 220ms cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; }
-.card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; display: flex; align-items: center; }
+/* A note: a rule above, the heading and countdown in red pen when it is RED,
+   the facts in ink. Only ENGINE OFF is a solid block. */
+.card { background: var(--paper); border-top: 1.5px solid var(--ink); padding: 6px 2px 2px; cursor: pointer; animation: drop 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.card h3 { margin: 0 0 3px; font-size: 15px; font-weight: 700; display: flex; align-items: baseline; }
+.card h3 .ico { align-self: center; }
 .card h3 .h-text { flex: 1; min-width: 0; }
-.card h3 .h-count { font-size: 26px; font-weight: 700; margin-left: 12px; line-height: 1; color: var(--hot); }
-.card.red { border-color: var(--red); }
+.card h3 .h-count { font-size: 30px; font-weight: 700; margin-left: 12px; line-height: 1; color: var(--red); }
+.card.red { border-top-color: var(--red); }
 .card.red h3 { color: var(--red); }
-.card.amber { border-color: var(--amber); }
-.card.amber h3 { color: var(--amber); }
+.card.amber h3 .h-text { flex: 0 1 auto; background: var(--hi); padding: 1px 4px 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .card p { margin: 2px 0; font-size: 14px; }
-.card .script { color: var(--ink); font-weight: 600; }
-.card .gloss { color: var(--muted); font-style: italic; font-size: 13px; }
-.card .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--muted); }
-.card button { font: 600 13px var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--muted); padding: 3px 10px 1px; cursor: pointer; }
-.card button:hover { border-color: var(--ink); }
-.card button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.card.critical { background: var(--red-fill); border-color: var(--red-fill); color: #FFFFFF; animation: drop 220ms cubic-bezier(0.16, 1, 0.3, 1), pulse 600ms ease-in-out 220ms 2; }
-.card.critical h3, .card.critical .script { color: #FFFFFF; }
-.card.critical .ico { color: #FFFFFF; }
-.card.critical .ico-bar { fill: var(--red-fill); }
-.card.critical .meta, .card.critical .gloss { color: #FFFFFF; opacity: 0.92; }
-.card.critical button { color: #FFFFFF; border-color: #FFFFFF; }
-.card.critical button:hover { background: rgba(255, 255, 255, 0.14); }
-.card.acked { opacity: 0.5; }
-@keyframes drop { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(255, 90, 77, 0.35); } }
+.card .script { font-weight: 600; }
+.card .gloss { color: var(--ink-2); font-style: italic; font-size: 13px; }
+.card .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+.card button { font: 600 13px var(--sans); color: var(--ink); background: var(--paper); border: 1px solid var(--ink); padding: 3px 10px 1px; cursor: pointer; white-space: nowrap; }
+.card button:hover { background: var(--ink); color: var(--paper); }
+.card.critical { background: var(--red); border-top-color: var(--red); color: #FFFFFF; padding: 8px 12px; animation: drop 220ms cubic-bezier(0.16, 1, 0.3, 1), pulse 600ms ease-in-out 220ms 2; }
+.card.critical h3, .card.critical .script, .card.critical .ico { color: #FFFFFF; }
+.card.critical .ico-bar { fill: var(--red); }
+.card.critical .meta, .card.critical .gloss { color: #FFFFFF; }
+.card.critical button { color: #FFFFFF; border-color: #FFFFFF; background: transparent; }
+.card.critical button:hover { background: #FFFFFF; color: var(--red); }
+.card.acked { opacity: 0.55; }
+@keyframes drop { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pulse { 50% { outline: 4px solid rgba(204, 36, 24, 0.3); outline-offset: 2px; } }
 
-/* The selected truck, read out along the bottom of the camera image. A heat line marks the edge. */
-.hud { position: relative; display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 28px; align-items: end; padding: 12px 28px 6px; margin-top: 8px; }
-.hud::before { content: ''; position: absolute; left: 28px; right: 28px; top: 0; height: 2px; background: var(--heat); }
-.who h2 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
-.who p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
-.reads { display: flex; gap: 32px; margin: 0; align-items: end; justify-content: flex-end; }
-.reads > div { display: flex; flex-direction: column; gap: 2px; }
-.reads dt { color: var(--muted); font-size: 13px; white-space: nowrap; }
-.hud .who p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.reads dd { margin: 0; font-size: 20px; font-weight: 600; white-space: nowrap; line-height: 1.15; }
-.reads dd.big { font-size: 30px; font-weight: 700; color: var(--hot); }
-.reads .advisory { align-items: center; }
-.sign { width: 52px; height: 52px; border-radius: 50%; border: 6px solid #D7261B; background: #FFFFFF; color: #111111; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
-.sign .num { font-size: 19px; font-weight: 700; margin-top: 3px; }
+/* Under the drawing: the selected truck's schedule (its name over a ruled row of numbers), then the notes. */
+.strip { grid-area: strip; border-top: 1.5px solid var(--ink); min-width: 0; }
+.hud { border-bottom: 1px solid var(--rule); }
+.hud .who { display: flex; align-items: baseline; gap: 12px; padding: 6px 12px 4px; border-bottom: 1px solid var(--rule); min-width: 0; }
+.hud .who h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.hud .who p { margin: 0; color: var(--ink-2); font-size: 13px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reads { display: flex; margin: 0; min-width: 0; }
+.reads > div { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; padding: 6px 12px; border-right: 1px solid var(--rule); }
+.reads > div:last-child { border-right: 0; }
+.reads dt { color: var(--ink-2); font-size: 13px; line-height: 1.2; }
+.reads dd { margin: 0; font-size: 19px; font-weight: 600; white-space: nowrap; line-height: 1.15; }
+.reads dd.big { font-size: 26px; font-weight: 700; }
+.reads dd.over { color: var(--red); }
+.reads .advisory { flex: 0 0 auto; align-items: center; }
+.sign { width: 48px; height: 48px; border-radius: 50%; border: 6px solid var(--red); background: #FFFFFF; color: #111111; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.sign .num { font-size: 18px; font-weight: 700; margin-top: 3px; }
 .sign .unit { font-size: 11px; font-weight: 700; }
 
-.credits { display: flex; justify-content: space-between; gap: 8px 24px; padding: 6px 28px 12px; color: var(--muted); font-size: 12px; flex-wrap: wrap; }
+.credits { display: flex; justify-content: space-between; gap: 4px 24px; padding: 6px 12px; color: var(--ink-2); font-size: 13px; flex-wrap: wrap; }
 .credits a { color: inherit; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
-.legend > span { display: inline-flex; align-items: center; font-weight: 700; margin-left: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.legend > span { display: inline-flex; align-items: center; font-weight: 700; margin-left: 4px; }
 
-/* ---- The camera image (SVG) ---- */
+.block { border-top: 1.5px solid var(--ink); }
+.block > * { padding: 5px 12px; border-bottom: 1px solid var(--rule); }
+.block > *:last-child { border-bottom: 0; }
+.block h1 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.2; display: flex; align-items: center; gap: 8px; }
+.b-title p { margin: 1px 0 0; font-size: 13px; color: var(--ink-2); }
+.b-row { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; font-size: 14px; }
+.b-row nav { display: flex; gap: 14px; flex-wrap: wrap; }
+
+/* ---- The drawing (SVG) ---- */
 .grid-line { stroke: var(--grid); stroke-width: 1; }
 .grid-minor { stroke: var(--grid-minor); stroke-width: 1; }
-.axis-text { fill: var(--muted); font: 13px var(--sans); font-variant-numeric: tabular-nums; }
-.end-text { fill: var(--ink); font: 600 13px var(--sans); }
-.slope { stroke-width: 1; }
-.road { fill: none; stroke: var(--road); stroke-width: 2; stroke-linejoin: round; }
-.tunnel { stroke: var(--canvas); stroke-width: 6; stroke-linecap: butt; }
-.tunnel-hidden { fill: none; stroke: var(--road); stroke-width: 1.5; stroke-dasharray: 5 4; }
-.leader { stroke: var(--muted); stroke-width: 1; }
-.zone-bottom { fill: var(--paper-2); }
-.zone-text { fill: var(--muted); font: 600 13px var(--sans); }
-.grade-text { fill: var(--ink); font: 600 12px var(--sans); font-variant-numeric: tabular-nums; }
-.heat-wash { stroke: none; opacity: 0.55; }
-.heat-road { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.scale-bar { stroke: var(--line); stroke-width: 1; }
-.scale-title { fill: var(--muted); font: 13px var(--sans); }
-.scale-tick { stroke: var(--muted); stroke-width: 1; }
-.scale-fade { stroke: var(--ink); stroke-width: 2; }
-.scale-text { fill: var(--muted); font: 12px var(--sans); font-variant-numeric: tabular-nums; }
-.scale-text.fade-txt { fill: var(--ink); font-weight: 700; }
-.scale-mark path { fill: var(--muted); }
-.scale-mark text { fill: var(--muted); font: 700 13px var(--sans); }
-.scale-mark.selected path, .scale-mark.selected text { fill: var(--ink); }
-.scale-mark.bottom path { fill: none; stroke: var(--hot); stroke-width: 1.5; }
-.scale-mark.bottom text { fill: var(--hot); font-weight: 600; font-size: 12px; }
-.scale-span { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 2 3; }
-.band-line { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.5; }
-.band-line.selected { stroke-width: 8; opacity: 0.85; }
+.axis-text { fill: var(--ink-2); font: 14px var(--sans); font-variant-numeric: tabular-nums; }
+.end-text { fill: var(--ink); font: 600 14px var(--sans); }
+.zone-bottom { fill: rgba(45, 58, 140, 0.04); }
+.zone-text { fill: var(--ink-2); font: 600 14px var(--sans); }
+.ground { fill: var(--paper); }
+.hatch { stroke: rgba(45, 58, 140, 0.4); stroke-width: 0.8; }
+.road { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.tunnel { stroke: var(--paper); stroke-width: 7; stroke-linecap: butt; }
+.tunnel-hidden { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.leader { stroke: var(--ink-2); stroke-width: 1; }
+.t-rule { stroke: var(--rule); stroke-width: 1; }
+.t-rule.edge { stroke: var(--ink); }
+.t-tick { stroke: var(--grid); stroke-width: 1; }
+.t-label { fill: var(--ink); font: 600 14px var(--sans); }
+.t-val { fill: var(--ink); font: 14px var(--sans); font-variant-numeric: tabular-nums; }
+.t-val.steep { font-weight: 700; }
+.t-val.key { font-weight: 700; }
+.t-val.over { fill: var(--red); font-weight: 700; }
+.now-mark { fill: var(--ink); }
+.cloud { fill: rgba(204, 36, 24, 0.07); stroke: var(--red); stroke-width: 1.6; stroke-linejoin: round; }
+.hl { fill: none; stroke: var(--hi); stroke-width: 13; stroke-linecap: butt; stroke-linejoin: round; mix-blend-mode: multiply; }
+.ext { stroke-width: 1; }
+.ext.red { stroke: var(--red); }
+.ext.ink { stroke: var(--ink); stroke-dasharray: 3 3; }
+.dim { stroke-width: 1.25; }
+.dim.red { stroke: var(--red); }
+.dim.ink { stroke: var(--ink); }
+.head.red { fill: var(--red); }
+.head.ink { fill: var(--ink); }
+.dim-text { font: 700 14px var(--sans); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round; }
+.dim-text.red { fill: var(--red); }
+.dim-text.ink { fill: var(--ink); }
+.dim-text.ok { fill: var(--green); font-weight: 600; }
 .truck { cursor: pointer; transition: transform 200ms ease-out; }
-.truck .glow { opacity: 0.9; }
-.truck .halo { fill: var(--canvas); }
-.truck .mark { stroke: var(--canvas); stroke-width: 1.25; }
+.truck .stem { stroke: var(--ink-2); stroke-width: 1; }
+.truck .mark { stroke: var(--paper); stroke-width: 1.5; }
 .truck .mark.green { fill: var(--green); }
-.truck .mark.amber { fill: var(--amber-fill); }
+.truck .mark.amber { fill: var(--hi); stroke: var(--ink); stroke-width: 1; }
 .truck .mark.red { fill: var(--red); }
-.truck .mark.off { fill: var(--canvas); stroke: var(--red); stroke-width: 3; }
-.truck .mark.none { fill: none; stroke: var(--muted); stroke-width: 1.5; }
-.truck .chip-bg { fill: rgba(255, 255, 255, 0.94); stroke: var(--line); stroke-width: 1; }
-.truck .chip { fill: var(--ink); font: 700 14px var(--sans); }
-.truck .stem { stroke: var(--muted); stroke-width: 1; opacity: 0.7; }
-.truck[data-st="green"] .chip-mark { fill: var(--green); }
-.truck[data-st="amber"] .chip-mark { fill: var(--amber-fill); }
-.truck[data-st="red"] .chip-mark, .truck[data-st="off"] .chip-mark { fill: var(--red); }
-.truck[data-st="none"] .chip-mark { fill: var(--muted); }
-.truck[data-st="red"] .chip-bg, .truck[data-st="off"] .chip-bg { stroke: var(--red); }
-.truck .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; opacity: 0; }
-.truck .spot { fill: var(--ink); font: 700 14px var(--sans); paint-order: stroke; stroke: var(--canvas); stroke-width: 4px; stroke-linejoin: round; }
-.truck.selected .ring { opacity: 1; }
-.truck.selected .chip-bg { stroke: var(--ink); stroke-width: 1.5; }
-.truck.selected .stem { stroke: var(--ink); opacity: 1; }
-.truck:hover .chip-bg { fill: #EEF0F4; }
+.truck .mark.off { fill: var(--paper); stroke: var(--red); stroke-width: 3; }
+.truck .mark.none { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
+.truck .bal { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.truck .bal-outer { fill: none; stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0; }
+.truck .bal-letter { fill: var(--ink); font: 700 14px var(--sans); }
+.truck .bal-label { fill: var(--ink); font: 600 14px var(--sans); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.truck .bal-label .over { fill: var(--red); font-weight: 700; }
+.truck[data-st="green"] .bal { stroke: var(--green); }
+.truck[data-st="green"] .bal-letter { fill: var(--green); }
+.truck[data-st="amber"] .bal { fill: var(--hi); }
+.truck[data-st="amber"] .bal-letter { font-size: 12px; }
+.truck[data-st="red"] .bal { stroke: var(--red); stroke-width: 2; }
+.truck[data-st="red"] .bal-letter { fill: var(--red); }
+.truck[data-st="off"] .bal { fill: var(--red); stroke: var(--red); }
+.truck[data-st="off"] .bal-letter { fill: #FFFFFF; }
+.truck[data-st="none"] .bal { stroke: var(--ink-2); stroke-dasharray: 2 2; }
+.truck.selected .bal-outer { opacity: 1; }
+.truck.selected .stem { stroke: var(--ink); stroke-width: 1.5; }
+.truck.selected .bal-label { font-weight: 700; }
+.truck:hover .bal { stroke-width: 2.5; }
 .truck:focus-visible { outline: none; }
-.truck:focus-visible .ring { opacity: 1; stroke-dasharray: 3 2; }
+.truck:focus-visible .bal-outer { opacity: 1; stroke-dasharray: 3 2; }
 .fade { transition: transform 300ms ease-out, opacity 300ms ease-out; }
-.fade line { stroke: var(--ink); stroke-width: 1.5; }
-.fade-tag { fill: var(--red-fill); }
-.fade-tag-text { fill: #FFFFFF; font: 700 14px var(--sans); }
-.fade.cautious line { stroke: var(--amber); stroke-dasharray: 8 4; }
-.fade.cautious .fade-tag { fill: var(--amber-fill); }
-.fade.cautious .fade-tag-text { fill: var(--ink); }
-.ghost line { stroke: var(--red); stroke-width: 1.5; stroke-dasharray: 6 5; opacity: 0.6; }
-.ghost text { fill: var(--red); font: 13px var(--sans); }
+.ghost line { stroke: var(--red); stroke-width: 1.25; stroke-dasharray: 6 5; opacity: 0.7; }
+.ghost text { fill: var(--red); font: 14px var(--sans); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; }
 
 /* ---- Shared with the traffic post ---- */
-.top { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 20px 12px; }
-.top::after { content: ''; position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; background: var(--heat); }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 20px 10px; border-bottom: 1.5px solid var(--ink); }
 .title { display: flex; align-items: baseline; gap: 16px; }
 .title h1 { margin: 0; font-size: 24px; font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 10px; }
-.title p { margin: 0; color: var(--muted); }
+.title p { margin: 0; color: var(--ink-2); }
 .status { display: flex; align-items: center; gap: 18px; white-space: nowrap; }
-.panel { background: var(--paper); border: 1px solid var(--line); padding: 12px 16px; min-height: 0; }
-.foot { display: flex; justify-content: space-between; gap: 16px; padding: 8px 20px; color: var(--muted); font-size: 12px; flex-wrap: wrap; }
+.panel { border: 1px solid var(--ink); padding: 12px 16px; min-height: 0; }
+.foot { display: flex; justify-content: space-between; gap: 16px; padding: 8px 20px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 13px; flex-wrap: wrap; }
 .foot a { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .truck, .fade { transition: none; }
   .card, .card.critical, .notice, .pill .dot { animation: none; }
 }
-@media (max-width: 1200px) {
-  .reads { gap: 24px; }
-  .reads dd { font-size: 19px; }
-  .reads dd.big { font-size: 28px; }
-}
 @media (max-width: 1100px) {
-  /* Narrow: the image keeps its shape and the overlays follow it down the page. */
-  body.camera { display: block; height: auto; overflow: visible; }
-  .bar { flex-wrap: wrap; }
-  .bar .status { flex-wrap: wrap; gap: 8px 16px; }
+  /* Narrow: the drawing keeps its shape and everything else follows it down the page. */
+  body.desk { height: auto; overflow: visible; }
+  .sheet { height: auto; }
   .stage { container-type: normal; display: block; }
   .frame { width: auto; aspect-ratio: auto; }
-  .frame > svg { position: static; display: block; height: auto; aspect-ratio: 1200 / 560; }
-  .alarms { position: static; width: auto; max-height: none; margin: 12px 0 0; }
-  .quiet { text-align: left; }
-  .hud { grid-template-columns: minmax(0, 1fr); }
+  .frame > svg { position: static; display: block; height: auto; aspect-ratio: 1200 / 700; }
+  .sheet { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'stage' 'strip' 'side'; }
+  .side { border-left: 0; border-top: 1.5px solid var(--ink); }
+  .alarms { overflow: visible; }
+  .hud .who { flex-wrap: wrap; }
+  .hud .who p { white-space: normal; }
   .reads { flex-wrap: wrap; }
 }

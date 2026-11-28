@@ -35,7 +35,7 @@ const FadeReplay = (() => {
     const run = await res.json();
     const when = new Date(run.captured_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     $('pipe').className = 'pipe ok';
-    $('pipe-text').textContent = `recorded ${when} · ${run.source}`;
+    $('pipe-text').textContent = `recorded ${when} from ${run.source}`;
     show('empty-text', 'Recorded run starting…');
     let due = 0;
     let prev = 0;
