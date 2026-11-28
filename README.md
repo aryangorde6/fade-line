@@ -102,8 +102,8 @@ Copy `.env.example` to `.env` and fill it in. Never commit `.env`. Every Kafka t
 
 | Variable | Used by | What |
 |---|---|---|
-| `KAFKA_BROKERS`, `KAFKA_USERNAME`, `KAFKA_PASSWORD`, `KAFKA_SASL_MECHANISM`, `KAFKA_SSL` | sim, parser, out | the shared Kafka |
-| `TOPIC_PREFIX` | sim, parser, out | team prefix for topics and consumer groups |
+| `KAFKA_BROKERS`, `KAFKA_USERNAME`, `KAFKA_PASSWORD`, `KAFKA_SASL_MECHANISM`, `KAFKA_SSL` | sim, parser, zone, twin, rules, out | the shared Kafka |
+| `TOPIC_PREFIX` | sim, parser, zone, twin, rules, out | team prefix for every topic, consumer group and client ID |
 | `MODE` | all | `sim`, `parser`, `zone`, `twin`, `rules`, `out` or `web` |
 | `INGEST_URL`, `INGEST_TOKEN` | out, web | backend URL and the shared bearer token (32+ characters) |
 | `RULES_JSON` | rules | the whole rules object, replacing `config/rules.json` without a rebuild |
@@ -111,6 +111,16 @@ Copy `.env.example` to `.env` and fill it in. Never commit `.env`. Every Kafka t
 | `SIM_PLAN_JSON`, `SIM_LOOP`, `SPEEDUP` | sim | the run (replaces `config/demo.json`), repeat it, play faster |
 | `PORT` | web | set by Cloud Run |
 
-## Licence
+## Licences and credits
 
-MIT. See `LICENSE`.
+The code is MIT (see `LICENSE`). Third-party parts keep their own licences:
+
+| What | Where | Licence |
+|---|---|---|
+| Road geometry © OpenStreetMap contributors, via the OSRM demo server | `data/raw/osrm-route.json` and the derived `data/corridor.json` | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/): these two files are under the ODbL, not MIT; the screens credit OpenStreetMap |
+| Elevations: SRTM 30 m (NASA / USGS), via OpenTopoData | `data/raw/`, `data/corridor.json` | public domain |
+| IBM Plex Sans and Mono | `public/fonts/` | SIL Open Font License 1.1 (`public/fonts/OFL-LICENSE.txt`) |
+| kafkajs | npm dependency | MIT |
+| Brake model equations | `src/physics/gsrs.js` | from FHWA-RD-79-116 (1980, US government work) and MPC-23-496 (2023), cited in Physics |
+
+All trucks, IMEIs, registrations and positions are simulated; no real vehicle or person's data is used.
