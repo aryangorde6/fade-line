@@ -4,7 +4,7 @@
    post to act. */
 body.tablet { font-size: 18px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 100vh; }
 body.sheet-page { padding: 12px; height: 100vh; }
-body.sheet-page > header, body.sheet-page > main, body.sheet-page > footer { border-left: 1.5px solid var(--ink); border-right: 1.5px solid var(--ink); }
+body.sheet-page > header, body.sheet-page > main, body.sheet-page > footer { background: var(--paper); border-left: 1.5px solid var(--ink); border-right: 1.5px solid var(--ink); }
 body.sheet-page > header { border-top: 1.5px solid var(--ink); }
 body.sheet-page > footer { border-bottom: 1.5px solid var(--ink); }
 .tablet .label { font-size: 16px; }
@@ -67,7 +67,7 @@ article.hot {
 
 /* The approach, drawn in section like the desk: hatched ground, the road in ink, hot trucks in red pen. */
 .approach { width: 100%; height: auto; display: block; }
-.ap-zone { fill: rgba(45, 58, 140, 0.04); }
+.ap-zone { fill: rgba(36, 48, 122, 0.04); }
 .ap-ground { fill: url(#ap-hatch); }
 .ap-road { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
 .ap-tunnel { stroke: var(--paper); stroke-width: 7; }
