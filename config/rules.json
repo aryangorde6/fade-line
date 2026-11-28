@@ -23,5 +23,14 @@
     "for_s": 20,
     "clear_s": 20,
     "severity": "warning"
+  },
+  "police": {
+    "enabled": true,
+    "note": "HOT_TRUCK_INBOUND to the traffic post at the bottom: a truck whose FADE_RISK or ENGINE_OFF is still firing when it is within_s seconds from the bottom. Cleared within clear_within_m of the corridor end, or when the fleet rules clear.",
+    "zones": ["descent", "bottom"],
+    "when": ["FADE_RISK", "ENGINE_OFF"],
+    "within_s": 600,
+    "clear_within_m": 150,
+    "severity": "critical"
   }
 }

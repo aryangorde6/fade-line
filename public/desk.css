@@ -49,7 +49,7 @@ body {
 .mode-link:focus-visible, .empty a:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .pill.replay span:first-child { color: var(--teal); }
 .side { display: flex; flex-direction: column; gap: 12px; min-height: 0; grid-row: 1 / 3; grid-column: 2; }
-.alerts { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.alerts { flex: 1; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px; }
 #cards { display: flex; flex-direction: column; gap: 8px; }
 
 /* Profile drawing */

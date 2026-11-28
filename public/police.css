@@ -1,0 +1,44 @@
+/* Traffic post view: on top of desk.css (colours, type, header, footer). */
+.post {
+  display: grid; gap: 12px; padding: 12px 20px; min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+.inbound { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; overflow-x: hidden; }
+#hot { display: flex; flex-direction: column; gap: 12px; }
+.post-empty { margin: auto; max-width: 520px; text-align: center; padding: 40px 0; }
+.post-empty p { margin: 0 0 8px; }
+.post-empty .big { font-size: 20px; font-weight: 600; }
+
+.hot {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px;
+  background: var(--surface-2); border: 1px solid var(--line); border-left: 6px solid var(--red);
+  border-radius: 8px; padding: 16px 20px; animation: slide-in 180ms ease-out, pulse 600ms ease-in-out 180ms 2;
+}
+.hot h3 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 0.04em; color: var(--red); }
+.hot .who { margin: 0; font-size: 18px; font-weight: 600; }
+.hot .why, .hot .do { margin: 0; }
+.hot .do { color: var(--text); }
+.hot .do strong { font-weight: 600; }
+.hot .eta { grid-column: 2; grid-row: 1 / 4; text-align: right; align-self: start; }
+.hot .eta .num { display: block; font-size: 44px; font-weight: 500; line-height: 1; }
+.hot .eta .label { display: block; margin-top: 4px; }
+.hot .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 12px var(--mono); color: var(--muted); }
+.hot button { font: 600 12px var(--sans); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.hot button:hover { border-color: var(--teal); }
+.hot button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.hot.arrived .eta .num { color: var(--red); font-size: 28px; }
+.hot.acked { opacity: 0.6; animation: none; }
+
+.log { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.log li { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.log .num { color: var(--muted); font-size: 12px; margin-right: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hot { animation: none; }
+}
+@media (max-width: 900px) {
+  body { display: block; }
+  .post { grid-template-columns: minmax(0, 1fr); }
+  .hot { grid-template-columns: minmax(0, 1fr); }
+  .hot .eta { grid-column: 1; grid-row: auto; text-align: left; }
+}

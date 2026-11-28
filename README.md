@@ -16,6 +16,7 @@ Built for Configure 2026 (team CFG-T8UB). Work in progress: this README is fille
 - [x] Rules stage (`MODE=rules`: ENGINE_OFF, FADE_RISK, OVERSPEED from `config/rules.json`, overridable per deployment with `RULES_JSON`; deterministic episode IDs)
 - [x] Output stage (`MODE=out`: topics to the backend) and backend (`MODE=web`: `/ingest` behind a bearer token, live `/stream` over Server-Sent Events, a pipe-check page)
 - [x] Fleet desk screen (`/`): side view of the descent with each truck, its heat band and the selected truck's fade line; trucks ranked by risk; RED, engine-off and overspeed cards with call scripts; brake band now and at the bottom; advisory speed. Pipe check at `/pipe.html`
+- [x] Police route: the rules stage sends HOT_TRUCK_INBOUND (a truck still RED, or with its engine off, about 10 minutes from the bottom) to its own topic, `alerts.police.v1`; a second output deployment (`OUT_TOPICS=policeAlerts`) feeds the traffic-post view at `/police.html` (live ETA to the bottom, what to do). Fleet cards show when the traffic post has been alerted
 - [x] Recorded run: `tools/record-run.js` saves what `/stream` sent during a pipeline run to `public/recorded/run.json`; the screen plays it back at `/?replay`, labelled with where the data came from (no recording committed yet)
 
 ## Run the tests
@@ -54,7 +55,7 @@ While the pipeline plays the demo, record what the backend streams, so the scree
 node tools/record-run.js --source "Condense pipeline"   # stops 60 s after the last record
 ```
 
-It writes `public/recorded/run.json` (one record per line, with its arrival time); redeploy the backend to serve it. The screen then offers "Watch a recorded run" (`/?replay`) and shows the `--source` text and the capture time in the header.
+It writes `public/recorded/run.json` (one record per line, with its arrival time); redeploy the backend to serve it. Both screens then offer "Watch a recorded run" (`/?replay`, `/police.html?replay`) and shows the `--source` text and the capture time in the header.
 
 ## Physics
 
@@ -85,10 +86,10 @@ Copy `.env.example` to `.env` and fill it in. Never commit `.env`. Every Kafka t
 |---|---|---|
 | `KAFKA_BROKERS`, `KAFKA_USERNAME`, `KAFKA_PASSWORD`, `KAFKA_SASL_MECHANISM`, `KAFKA_SSL` | sim, parser, out | the shared Kafka |
 | `TOPIC_PREFIX` | sim, parser, out | team prefix for topics and consumer groups |
-| `MODE` | all | `sim`, `parser`, `out` or `web` |
+| `MODE` | all | `sim`, `parser`, `zone`, `twin`, `rules`, `out` or `web` |
 | `INGEST_URL`, `INGEST_TOKEN` | out, web | backend URL and the shared bearer token (32+ characters) |
 | `RULES_JSON` | rules | the whole rules object, replacing `config/rules.json` without a rebuild |
-| `OUT_TOPICS`, `OUT_GROUP` | out | which topics to forward (default all four) and the consumer group suffix |
+| `OUT_TOPICS`, `OUT_GROUP` | out | which topics to forward (default all four) and the consumer group suffix; the police route runs as a second deployment with `OUT_TOPICS=policeAlerts` and `OUT_GROUP=police-out-cg` |
 | `SIM_PLAN_JSON`, `SIM_LOOP`, `SPEEDUP` | sim | the run (replaces `config/demo.json`), repeat it, play faster |
 | `PORT` | web | set by Cloud Run |
 

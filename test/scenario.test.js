@@ -69,12 +69,20 @@ test('the twin bridges the tunnel: temperatures at the bottom match a run with n
   }
 });
 
-test('the demo story end to end: A no alerts; B fade risk and overspeed; C engine off', () => {
+test('the demo story end to end: A no alerts; B fade risk and overspeed; C engine off; B and C reach the traffic post', () => {
   const { alerts } = chain(run());
-  const by = (label) => alerts.filter((a) => a.label === label && a.state === 'FIRING').map((a) => a.rule).sort();
+  const by = (label, audience = 'fleet') => alerts.filter((a) => a.label === label && a.audience === audience && a.state === 'FIRING').map((a) => a.rule).sort();
   assert.deepEqual(by('A'), []);
   assert.deepEqual(by('B'), ['FADE_RISK', 'OVERSPEED']);
   assert.deepEqual(by('C'), ['ENGINE_OFF']);
+  assert.deepEqual(by('A', 'police'), []);
+  assert.deepEqual(by('B', 'police'), ['HOT_TRUCK_INBOUND']);
+  assert.deepEqual(by('C', 'police'), ['HOT_TRUCK_INBOUND']);
+  for (const label of ['B', 'C']) {
+    const [on, off] = alerts.filter((a) => a.label === label && a.rule === 'HOT_TRUCK_INBOUND');
+    assert.ok(on.eta_bottom_s <= 600 && on.eta_bottom_s > 580, `${label} fired ${on.eta_bottom_s} s out`);
+    assert.equal(off?.state, 'CLEARED', `${label} clears at the end of the corridor`);
+  }
   const eo = alerts.find((a) => a.rule === 'ENGINE_OFF');
   assert.equal(eo.event_ts, START + 150_000);
   assert.equal(eo.late, false);

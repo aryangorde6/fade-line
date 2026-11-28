@@ -95,3 +95,19 @@ test('states off the corridor, without a truck record, or outside the descent zo
     assert.deepEqual(rules.apply({ ...s, ignition: false, ...bad }), []);
   }
 });
+
+test('police route: B still RED 10 min out reaches the traffic post once, with its reasons; disabled or cooled, nothing', () => {
+  const alerts = fire(states(25));
+  const pol = alerts.filter((a) => a.audience === 'police');
+  assert.deepEqual(pol.map((a) => a.state), ['FIRING', 'CLEARED']);
+  assert.equal(pol[0].rule, 'HOT_TRUCK_INBOUND');
+  assert.deepEqual(pol[0].reasons, ['FADE_RISK']);
+  assert.equal(pol[0].severity, 'critical');
+  assert.match(pol[0].message, /Hot truck inbound to the bottom of the ghat: truck B, 49 t, brakes past the fade limit.*10 min out at 40 km\/h/);
+  assert.ok(alerts.filter((a) => a.audience === 'fleet').every((a) => a.rule !== 'HOT_TRUCK_INBOUND'));
+  assert.deepEqual(fire(states(25), { ...CFG, police: { ...CFG.police, enabled: false } }).filter((a) => a.audience === 'police'), []);
+  // A truck that cooled before it got close: FADE_RISK clears, nothing goes to the police.
+  const cooled = states(25).map((s) => (s.eta_bottom_s < 700 ? { ...s, peak_lo_f: 300, peak_hi_f: 400 } : s));
+  assert.deepEqual(fire(cooled).filter((a) => a.audience === 'police'), []);
+  assert.throws(() => loadRules({ ...CFG, police: { enabled: true } }, {}), /police needs/);
+});

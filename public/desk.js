@@ -7,9 +7,6 @@ const H = 460;
 const M = { l: 60, r: 24, t: 52, b: 40 };
 const BAND_M = 3000; // heat ribbon length behind each truck
 const STALE_MS = 120_000; // event time without news before a truck leaves the screen
-const REPLAY = new URLSearchParams(location.search).has('replay');
-const RECORDING = '/recorded/run.json';
-const MAX_GAP_MS = 5000; // longer silences in a recording are shortened on playback
 
 const $ = (id) => document.getElementById(id);
 const svg = $('profile');
@@ -25,6 +22,7 @@ const COLOR = { off: 'var(--red)', red: 'var(--red)', amber: 'var(--amber)', gre
 let corridor = null;
 const trucks = new Map(); // device_id → latest brake state (or packet, before the twin has one)
 const alerts = new Map(); // episode_id → latest alert record
+const police = new Map(); // episode_id → latest traffic-post alert
 const acked = new Set();
 const drawn = new Map(); // device_id → { g, band }
 let selected = null;
@@ -301,7 +299,8 @@ function card(a) {
   const meta = html('div', 'meta', null, div);
   const lat = (a.decided_ts - (a.sent_ts ?? a.event_ts)) / 1000;
   const how = a.rule === 'ENGINE_OFF' ? 'on the ignition-off packet' : `raised at km ${km(a.chainage_m)}`;
-  html('span', null, `${a.late ? 'late (history) · ' : ''}${how}${lat >= 0 && lat < 60 ? ` · ${lat.toFixed(1)} s` : ''}`, meta);
+  const post = [...police.values()].some((p) => p.descent_id === a.descent_id && p.state === 'FIRING' && p.reasons?.includes(a.rule));
+  html('span', null, `${a.late ? 'late (history) · ' : ''}${how}${lat >= 0 && lat < 60 ? ` · ${lat.toFixed(1)} s` : ''}${post ? ' · traffic post alerted' : ''}`, meta);
   const btn = html('button', null, acked.has(a.episode_id) ? 'Acknowledged' : 'Acknowledge', meta);
   btn.type = 'button';
   btn.addEventListener('click', () => { acked.add(a.episode_id); drawCards(); });
@@ -350,6 +349,8 @@ function keep(rec) {
     if (!old || v.event_ts >= old.event_ts || (old.descent_id && v.descent_id !== old.descent_id)) trucks.set(v.device_id, v);
   } else if (rec.kind === 'alert') {
     alerts.set(v.episode_id, v);
+  } else if (rec.kind === 'police') {
+    police.set(v.episode_id, v);
   }
   if (Number.isFinite(v.event_ts)) lastEventTs = Math.max(lastEventTs, v.event_ts);
 }
@@ -379,6 +380,7 @@ function connect() {
       if (t.state) keep({ kind: 'state', value: t.state });
     }
     for (const a of snap.alerts) keep({ kind: 'alert', value: a });
+    for (const p of snap.police ?? []) keep({ kind: 'police', value: p });
     schedule();
   });
   es.addEventListener('record', (m) => {
@@ -388,12 +390,11 @@ function connect() {
   });
 }
 
-// ---- recorded run ----------------------------------------------------------
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
+// ---- recorded run (public/replay.js) -------------------------------------------
 function resetView() {
   trucks.clear();
   alerts.clear();
+  police.clear();
   acked.clear();
   lastEventTs = 0;
   selected = null;
@@ -401,60 +402,15 @@ function resetView() {
   schedule();
 }
 
-async function offerReplay() {
-  const res = await fetch(RECORDING, { method: 'HEAD' }).catch(() => null);
-  if (res?.ok) $('replay-link').hidden = $('empty-replay').hidden = false;
-}
-
-async function replay() {
-  const link = $('replay-link');
-  link.textContent = 'Back to live';
-  link.href = '/';
-  link.hidden = false;
-  $('live-pill').classList.add('replay');
-  $('live-text').textContent = 'REPLAY';
-  $('empty-text').textContent = 'Loading the recorded run…';
-  const res = await fetch(RECORDING).catch(() => null);
-  if (!res?.ok) {
-    $('pipe').className = 'pipe down';
-    $('pipe-text').textContent = 'no recorded run on this server';
-    $('empty-text').textContent = 'No recorded run yet.';
-    return;
-  }
-  const run = await res.json();
-  const when = new Date(run.captured_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  $('pipe').className = 'pipe ok';
-  $('pipe-text').textContent = `recorded ${when} · ${run.source}`;
-  $('empty-text').textContent = 'Recorded run starting…';
-  let due = 0;
-  let prev = 0;
-  const plan = run.records.map((r) => {
-    due += Math.min(Math.max(0, r.t - prev), MAX_GAP_MS);
-    prev = r.t;
-    return [due, r];
-  });
-  for (;;) {
-    resetView();
-    const start = performance.now();
-    for (const [at, r] of plan) {
-      const wait = at - (performance.now() - start);
-      if (wait > 0) await sleep(wait);
-      keep(r);
-      schedule();
-    }
-    await sleep(10_000); // hold the last frame, then play it again
-  }
-}
-
 (async function init() {
   corridor = await (await fetch('/corridor.json')).json();
   drawProfile();
   render();
-  if (REPLAY) {
-    replay();
+  if (FadeReplay.on) {
+    FadeReplay.start({ onReset: resetView, onRecord: (r) => { keep(r); schedule(); }, idleText: 'No trucks on the descent right now.' });
     return;
   }
   connect();
   setInterval(tickStatus, 1000);
-  offerReplay();
+  FadeReplay.offer();
 })();

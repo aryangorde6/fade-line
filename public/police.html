@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Fade Line · traffic post</title>
+  <link rel="stylesheet" href="/desk.css">
+  <link rel="stylesheet" href="/police.css">
+  <script src="/replay.js" defer></script>
+  <script src="/police.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="title">
+      <h1>FADE LINE</h1>
+      <p>Traffic post · bottom of the ghat</p>
+    </div>
+    <div class="status">
+      <span class="tag">SIMULATED DATA</span>
+      <span class="muted">event time <span class="num" id="clock">--:--:--</span></span>
+      <span id="pipe" class="pipe wait"><span aria-hidden="true">●</span> <span id="pipe-text">connecting</span></span>
+      <a class="mode-link" href="/">Fleet desk view</a>
+      <a id="replay-link" class="mode-link" href="?replay" hidden>Watch a recorded run</a>
+      <span id="live-pill" class="pill"><span aria-hidden="true">●</span> <span id="live-text">LIVE</span></span>
+    </div>
+  </header>
+
+  <main class="post">
+    <section class="panel inbound" aria-labelledby="in-title">
+      <h2 id="in-title" class="label">Hot trucks inbound (<span id="count">0</span>)</h2>
+      <div id="hot" aria-live="assertive"></div>
+      <div id="empty" class="post-empty">
+        <p id="empty-text" class="big">No hot trucks inbound.</p>
+        <p class="muted">Only trucks whose brakes are still past the limit, or whose engine is off, when they are about 10 minutes from the bottom. Everything earlier goes to the fleet desk.</p>
+        <p id="empty-replay" hidden>Pipeline idle? <a href="?replay">Watch a recorded run</a>.</p>
+      </div>
+    </section>
+    <aside class="panel" aria-labelledby="log-title">
+      <h2 id="log-title" class="label">Arrived or stood down</h2>
+      <ol id="log" class="log"></ol>
+      <p id="no-log" class="muted small">Nothing yet.</p>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <span>Model: FHWA Grade Severity Rating System, two published calibrations · not field-validated · simulated trucks</span>
+    <span>Fed by the HOT_TRUCK_INBOUND rule on the pipeline's police route</span>
+  </footer>
+</body>
+</html>

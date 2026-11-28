@@ -1,6 +1,7 @@
-// Shared loop for one-in, one-out transforms (zone, twin, rules): read a
-// topic, map each JSON value, send the results keyed by device, commit only
-// after the send (at least once). With replay, every start re-reads the topic
+// Shared loop for the transforms (zone, twin, rules): read a topic, map each
+// JSON value, send the results keyed by device to `to` (or to the topic a
+// result names, which is how rules routes police alerts), commit only after
+// the send (at least once). With replay, every start re-reads the topic
 // from the earliest retained record, so a stateful stage rebuilds its state.
 import { kafka, prefixed } from '../kafka.js';
 
@@ -28,7 +29,7 @@ export async function runTransform({ name, from, to, map, replay = false }) {
   let sent = 0;
   await consumer.run({
     eachBatch: async ({ batch, heartbeat }) => {
-      const out = [];
+      const out = new Map(); // topic → messages
       for (const m of batch.messages) {
         let value;
         try {
@@ -37,10 +38,14 @@ export async function runTransform({ name, from, to, map, replay = false }) {
           console.warn(`${name}: skipped a non-JSON record at ${batch.partition}:${m.offset}`);
           continue;
         }
-        for (const r of map(value) ?? []) out.push({ key: r.key, value: JSON.stringify(r.value) });
+        for (const r of map(value) ?? []) {
+          const topic = r.topic ?? to;
+          if (!out.has(topic)) out.set(topic, []);
+          out.get(topic).push({ key: r.key, value: JSON.stringify(r.value) });
+        }
       }
-      if (out.length) await producer.send({ topic: to, messages: out });
-      sent += out.length;
+      if (out.size) await producer.sendBatch({ topicMessages: [...out].map(([topic, messages]) => ({ topic, messages })) });
+      for (const m of out.values()) sent += m.length;
       await heartbeat();
       console.log(`${name} p${batch.partition}: +${batch.messages.length} in, ${sent} out so far`);
     },

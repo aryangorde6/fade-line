@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
   <title>Fade Line · fleet desk</title>
   <link rel="stylesheet" href="/desk.css">
+  <script src="/replay.js" defer></script>
   <script src="/desk.js" defer></script>
 </head>
 <body>
@@ -17,7 +19,8 @@
       <span class="tag">SIMULATED DATA</span>
       <span class="muted">event time <span class="num" id="clock">--:--:--</span></span>
       <span id="pipe" class="pipe wait"><span aria-hidden="true">●</span> <span id="pipe-text">connecting</span></span>
-      <a id="replay-link" class="mode-link" href="/?replay" hidden>Watch a recorded run</a>
+      <a class="mode-link" href="/police.html">Traffic post view</a>
+      <a id="replay-link" class="mode-link" href="?replay" hidden>Watch a recorded run</a>
       <span id="live-pill" class="pill"><span aria-hidden="true">●</span> <span id="live-text">LIVE</span></span>
     </div>
   </header>
@@ -28,7 +31,7 @@
       <svg id="profile" viewBox="0 0 1200 460" role="img" aria-label="Side view of the descent with each truck's position and brake heat"></svg>
       <div id="empty" class="empty">
         <p id="empty-text">Waiting for trucks from the Condense pipeline…</p>
-        <p id="empty-replay" hidden>Pipeline idle? <a href="/?replay">Watch a recorded run</a>.</p>
+        <p id="empty-replay" hidden>Pipeline idle? <a href="?replay">Watch a recorded run</a>.</p>
       </div>
     </section>
 

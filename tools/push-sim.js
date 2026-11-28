@@ -41,7 +41,7 @@ for (const { line, event_ts } of scenario(corridor, plan, fleet, { startMs: star
     const s = twin.apply(zoneEvent(corridor, r.value));
     if (!s) continue;
     records.push({ kind: 'state', key: s.device_id, value: s });
-    for (const a of rules.apply(s)) records.push({ kind: 'alert', key: a.device_id, value: a });
+    for (const a of rules.apply(s)) records.push({ kind: a.audience === 'police' ? 'police' : 'alert', key: a.device_id, value: a });
   }
   if (records.length) await postRecords(INGEST_URL, INGEST_TOKEN, records);
   if (n % 20 === 0) console.log(`#${n} packets`);

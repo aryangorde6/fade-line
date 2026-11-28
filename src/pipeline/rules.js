@@ -3,6 +3,10 @@
 // fade risk, how long overspeed must last) is here, from config/rules.json.
 // Episode IDs are deterministic (descent, rule, count), so a replay after a
 // restart produces the same IDs and the backend drops the repeats.
+// Two audiences: the fleet desk gets ENGINE_OFF, FADE_RISK and OVERSPEED; the
+// traffic post at the bottom of the ghat gets HOT_TRUCK_INBOUND, only for a
+// truck still hot when it is a few minutes out. Each record says its audience,
+// and the stage routes it to that audience's topic.
 
 const ACTIVE = new Set(['OK', 'BACKFILLED']);
 const km = (m) => (m / 1000).toFixed(1);
@@ -13,11 +17,23 @@ export function loadRules(fileJson, env = process.env) {
   for (const k of ['engine_off', 'fade_risk', 'overspeed']) if (!cfg[k]) throw new Error(`rules: missing ${k}`);
   if (!(cfg.fade_limit_f > 0) || !Array.isArray(cfg.zones)) throw new Error('rules: fade_limit_f and zones are required');
   if (!['safe_kmh', 'safe_upd_kmh'].includes(cfg.overspeed.against)) throw new Error('rules: overspeed.against must be safe_kmh or safe_upd_kmh');
+  const p = cfg.police;
+  if (p && (!Array.isArray(p.zones) || !Array.isArray(p.when) || !(p.within_s > 0) || !(p.clear_within_m >= 0))) {
+    throw new Error('rules: police needs zones, when, within_s and clear_within_m');
+  }
   return cfg;
 }
 
-function message(rule, s, cfg, lengthLeft) {
+const WHY = { FADE_RISK: 'brakes past the fade limit under both calibrations', ENGINE_OFF: 'ignition off, no engine braking' };
+
+function message(rule, s, cfg, lengthLeft, reasons) {
   const toBottom = `${km(lengthLeft)} km / ${min(s.eta_bottom_s ?? 0)} min to the bottom`;
+  if (rule === 'HOT_TRUCK_INBOUND') {
+    const t = s.mass_kg ? `, ${Math.round(s.mass_kg / 1000)} t` : '';
+    return `Hot truck inbound to the bottom of the ghat: truck ${s.label ?? s.device_id}${t}, ${reasons.map((r) => WHY[r] ?? r).join('; ')}. `
+      + `About ${min(s.eta_bottom_s)} min out at ${Math.round(s.speed_kmh)} km/h. Keep the bottom clear: hold traffic at the merge, `
+      + 'move stopped vehicles off the carriageway.';
+  }
   if (rule === 'ENGINE_OFF') {
     return 'Ignition off while moving on the descent: usually coasting in neutral with the engine stopped. '
       + `No engine braking, no air refill, often no ABS. ${toBottom}. Call: "Key on, engine on, gear in."`;
@@ -43,23 +59,42 @@ export function createRules(cfg, { corridorLengthM, now = () => Date.now() } = {
     return t;
   }
 
-  function alert(t, s, rule, state) {
+  function alert(t, s, rule, state, reasons = []) {
     if (state === 'FIRING') t.count[rule] = (t.count[rule] ?? 0) + 1;
     t.active[rule] = state === 'FIRING';
-    const key = rule.toLowerCase();
+    const police = rule === 'HOT_TRUCK_INBOUND';
     const left = (corridorLengthM ?? 0) - (s.chainage_m ?? 0);
     return {
-      schema_version: 1, episode_id: `${s.descent_id}:${rule}:${t.count[rule]}`, rule, state,
-      severity: cfg[key].severity, device_id: s.device_id, reg_no: s.reg_no, label: s.label,
+      schema_version: 1, episode_id: `${s.descent_id}:${rule}:${t.count[rule]}`, rule, state, audience: police ? 'police' : 'fleet',
+      severity: (police ? cfg.police : cfg[rule.toLowerCase()]).severity, device_id: s.device_id, reg_no: s.reg_no, label: s.label, mass_kg: s.mass_kg ?? null,
       corridor_id: s.corridor_id, descent_id: s.descent_id, event_ts: s.event_ts, sent_ts: s.sent_ts ?? null, decided_ts: now(), late: s.late,
       chainage_m: s.chainage_m, speed_kmh: s.speed_kmh, safe_kmh: s.safe_kmh, peak_lo_f: s.peak_lo_f, peak_hi_f: s.peak_hi_f,
       fade_at_hi_m: s.fade_at_hi_m, eta_fade_s: s.eta_fade_s, eta_bottom_s: s.eta_bottom_s,
-      message: state === 'FIRING' ? message(rule, s, cfg, left) : null, rules_ver: cfg.version,
+      t_now_lo_f: s.t_now_lo_f, t_now_hi_f: s.t_now_hi_f, reasons,
+      message: state === 'FIRING' ? message(rule, s, cfg, left, reasons) : null, rules_ver: cfg.version,
     };
   }
 
+  // HOT_TRUCK_INBOUND: a fleet rule (FADE_RISK, ENGINE_OFF) is still firing when
+  // the truck is within_s from the bottom. Cleared when the truck reaches the end
+  // of the corridor, or stands down if the fleet rules clear first.
+  function police(t, s, out) {
+    const p = cfg.police;
+    const hot = p.when.filter((r) => t.active[r]);
+    const left = (corridorLengthM ?? 0) - (s.chainage_m ?? 0);
+    const near = Number.isFinite(s.eta_bottom_s) && s.eta_bottom_s <= p.within_s;
+    if (!t.active.HOT_TRUCK_INBOUND && hot.length && near && left > p.clear_within_m) {
+      out.push(alert(t, s, 'HOT_TRUCK_INBOUND', 'FIRING', hot));
+    } else if (t.active.HOT_TRUCK_INBOUND && (left <= p.clear_within_m || !hot.length)) {
+      out.push(alert(t, s, 'HOT_TRUCK_INBOUND', 'CLEARED', hot));
+    }
+  }
+
   function apply(s) {
-    if (!ACTIVE.has(s.model_status) || !cfg.zones.includes(s.zone_kind)) return [];
+    if (!ACTIVE.has(s.model_status)) return [];
+    const main = cfg.zones.includes(s.zone_kind);
+    const pol = cfg.police?.enabled && cfg.police.zones.includes(s.zone_kind);
+    if (!main && !pol) return [];
     const t = truckState(s);
     const id = `${s.event_ts}|${s.packet_type}|${s.late ? 1 : 0}`;
     if (t.recent.includes(id)) return []; // a replayed or repeated record
@@ -69,7 +104,9 @@ export function createRules(cfg, { corridorLengthM, now = () => Date.now() } = {
 
     // ENGINE_OFF: on the packet itself; a late (history) packet still fires.
     const eo = cfg.engine_off;
-    if (eo.enabled && !t.active.ENGINE_OFF && s.ignition === false && s.speed_kmh >= eo.min_speed_kmh) {
+    if (!main) {
+      // Outside the fleet rules' zones: only the police rule runs.
+    } else if (eo.enabled && !t.active.ENGINE_OFF && s.ignition === false && s.speed_kmh >= eo.min_speed_kmh) {
       out.push(alert(t, s, 'ENGINE_OFF', 'FIRING'));
     } else if (t.active.ENGINE_OFF && s.ignition === true && !s.late && s.event_ts > t.last_ts) {
       out.push(alert(t, s, 'ENGINE_OFF', 'CLEARED'));
@@ -77,6 +114,10 @@ export function createRules(cfg, { corridorLengthM, now = () => Date.now() } = {
 
     if (s.late || s.event_ts <= t.last_ts) return out; // the rest use live, in-order states only
     t.last_ts = s.event_ts;
+    if (!main) {
+      if (pol) police(t, s, out);
+      return out;
+    }
 
     // FADE_RISK: both calibrations past the limit for N fixes in a row.
     const fr = cfg.fade_risk;
@@ -98,6 +139,7 @@ export function createRules(cfg, { corridorLengthM, now = () => Date.now() } = {
     } else if (t.active.OVERSPEED && !over && s.event_ts - t.underSince >= os.clear_s * 1000) {
       out.push(alert(t, s, 'OVERSPEED', 'CLEARED'));
     }
+    if (pol) police(t, s, out);
     return out;
   }
 
