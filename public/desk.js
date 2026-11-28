@@ -3,19 +3,33 @@
 // in through textContent and SVG through createElementNS: no HTML from data.
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const W = 1200;
-const H = 460;
-const M = { l: 60, r: 24, t: 52, b: 40 };
+const H = 540;
+const M = { l: 64, r: 28, t: 112, b: 64 };
+const ROW_Y = [34, 60, 86]; // truck chips sit in lanes above the plot, like town names on a stage profile
+const CHIP_W = 66;
+const CHIP_H = 22;
+// Terrain and the grade strip are shaded by slope: <3 %, 3–5 %, 5–7 %, >7 %.
+const GRADE_FILL = ['#17202B', '#1D2937', '#243345', '#2C4055'];
+const gradeStep = (g) => (g < 3 ? 0 : g < 5 ? 1 : g < 7 ? 2 : 3);
 const BAND_M = 3000; // heat ribbon length behind each truck
 const STALE_MS = 120_000; // event time without news before a truck leaves the screen
 
 const $ = (id) => document.getElementById(id);
 const svg = $('profile');
 const STATE_INFO = {
-  off: { word: 'ENGINE OFF', mark: '⛔', cls: 's-off', rank: 0 },
-  red: { word: 'RED', mark: '■', cls: 's-red', rank: 1 },
-  amber: { word: 'AMBER', mark: '▲', cls: 's-amber', rank: 2 },
-  green: { word: 'GREEN', mark: '●', cls: 's-green', rank: 3 },
-  none: { word: 'NO MODEL', mark: '○', cls: 's-none', rank: 4 },
+  off: { word: 'ENGINE OFF', cls: 's-off', rank: 0 },
+  red: { word: 'RED', cls: 's-red', rank: 1 },
+  amber: { word: 'AMBER', cls: 's-amber', rank: 2 },
+  green: { word: 'GREEN', cls: 's-green', rank: 3 },
+  none: { word: 'NO MODEL', cls: 's-none', rank: 4 },
+};
+// The same shape per state on the profile, in the list and on cards (sprite in index.html).
+const SHAPES = {
+  green: 'M-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0',
+  amber: 'M0,-8L8.5,7H-8.5Z',
+  red: 'M-6.5,-6.5H6.5V6.5H-6.5Z',
+  off: 'M2.9,-7L7,-2.9V2.9L2.9,7H-2.9L-7,2.9V-2.9L-2.9,-7Z',
+  none: 'M-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0',
 };
 const COLOR = { off: 'var(--red)', red: 'var(--red)', amber: 'var(--amber)', green: 'var(--green)', none: 'var(--muted)' };
 
@@ -48,6 +62,20 @@ function html(tag, cls, text, parent) {
   return n;
 }
 const km = (m) => (m / 1000).toFixed(1);
+// Durations: seconds while short, then m:ss, so nobody converts 497 s in their head.
+const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+const dur = (sec) => (sec < 90 ? `${Math.round(sec)} s` : mmss(sec));
+const about = (sec) => (sec < 90 ? `${Math.round(sec)} s` : `${Math.round(sec / 60)} min`);
+function ico(st, parent = null) {
+  const s = document.createElementNS(SVG_NS, 'svg');
+  s.setAttribute('class', `ico ${STATE_INFO[st].cls}`);
+  s.setAttribute('aria-hidden', 'true');
+  const u = document.createElementNS(SVG_NS, 'use');
+  u.setAttribute('href', `#i-${st}`);
+  s.append(u);
+  if (parent) parent.append(s);
+  return s;
+}
 const name = (s) => `Truck ${s.label ?? '?'} (sim)`;
 const tonnes = (s) => (s.mass_kg ? `${Math.round(s.mass_kg / 1000)} t` : '–');
 
@@ -82,7 +110,11 @@ function stateOf(s) {
 }
 
 // ---- static drawing ------------------------------------------------------
+const gradeAt = (a, b) => ((heightAt(a) - heightAt(b)) / (b - a)) * 100;
+const underRoad = (a, b) => `${roadPath(a, b)} L${x(b).toFixed(1)},${H - M.b} L${x(a).toFixed(1)},${H - M.b} Z`;
+
 function drawProfile() {
+  const L = corridor.length_m;
   hMin = Math.floor((Math.min(...corridor.points.map((p) => p.h)) - 40) / 100) * 100;
   hMax = Math.ceil((Math.max(...corridor.points.map((p) => p.h)) + 20) / 100) * 100;
   const defs = node('defs', {}, svg);
@@ -93,35 +125,55 @@ function drawProfile() {
   const grid = node('g', {}, svg);
   for (let h = hMin; h <= hMax; h += 100) {
     node('line', { class: 'grid-line', x1: M.l, x2: W - M.r, y1: y(h), y2: y(h) }, grid);
-    node('text', { class: 'axis-text', x: M.l - 8, y: y(h) + 4, 'text-anchor': 'end' }, grid, `${h} m`);
+    node('text', { class: 'axis-text', x: M.l - 10, y: y(h) + 4, 'text-anchor': 'end' }, grid, `${h} m`);
   }
-  for (let k = 0; k * 1000 <= corridor.length_m; k++) {
-    node('line', { class: 'grid-line', x1: x(k * 1000), x2: x(k * 1000), y1: M.t, y2: H - M.b }, grid);
+  for (let k = 0; k * 1000 <= L; k++) {
+    node('line', { class: 'grid-line km', x1: x(k * 1000), x2: x(k * 1000), y1: M.t, y2: H - M.b }, grid);
     node('text', { class: 'axis-text', x: x(k * 1000), y: H - M.b + 18, 'text-anchor': 'middle' }, grid, k === 0 ? 'km 0' : String(k));
   }
   for (const z of corridor.zones.filter((zz) => zz.kind === 'bottom')) {
     node('rect', { class: 'zone-bottom', x: x(z.from_m), y: M.t, width: x(z.to_m) - x(z.from_m), height: H - M.t - M.b }, svg);
-    node('text', { class: 'zone-text', x: (x(z.from_m) + x(z.to_m)) / 2, y: M.t + 14, 'text-anchor': 'middle' }, svg, 'BOTTOM');
+    node('text', { class: 'zone-text', x: (x(z.from_m) + x(z.to_m)) / 2, y: M.t + 16, 'text-anchor': 'middle' }, svg, 'BOTTOM');
   }
-  const ground = `${roadPath(0, corridor.length_m)} L${x(corridor.length_m)},${H - M.b} L${x(0)},${H - M.b} Z`;
-  node('path', { class: 'terrain', d: ground }, svg);
-  node('path', { class: 'ridge', d: roadPath(0, corridor.length_m) }, svg);
-  node('path', { class: 'road', d: roadPath(0, corridor.length_m) }, svg);
+  // The ground, sliced every 500 m and shaded by its grade: the steep pitches read at a glance.
+  for (let a = 0; a < L; a += 500) {
+    const b = Math.min(L, a + 500);
+    const f = GRADE_FILL[gradeStep(gradeAt(a, b))];
+    node('path', { class: 'slope', d: underRoad(a, b), fill: f, stroke: f }, svg);
+  }
+  node('path', { class: 'road', d: roadPath(0, L) }, svg);
   for (const t of corridor.tunnels ?? []) {
     node('path', { class: 'tunnel', d: roadPath(t.from_m, t.to_m) }, svg);
-    node('text', { class: 'zone-text', x: x((t.from_m + t.to_m) / 2), y: y(heightAt(t.from_m)) - 14, 'text-anchor': 'middle' }, svg, 'ADOSHI TUNNEL');
+    const tx = x((t.from_m + t.to_m) / 2);
+    const ty = y(heightAt(t.from_m));
+    node('line', { class: 'leader', x1: tx, x2: tx, y1: ty - 30, y2: ty - 7 }, svg);
+    node('text', { class: 'zone-text', x: tx, y: ty - 36, 'text-anchor': 'middle' }, svg, 'ADOSHI TUNNEL');
   }
-  const exaggeration = ((H - M.t - M.b) / (hMax - hMin)) / ((W - M.l - M.r) / corridor.length_m);
-  node('text', { class: 'axis-text', x: W - M.r, y: H - 6, 'text-anchor': 'end' }, svg, `vertical ×${Math.round(exaggeration)} · ${Math.round(corridor.drop_m)} m drop over ${km(corridor.length_m)} km`);
+  node('text', { class: 'end-text', x: x(0) + 6, y: y(heightAt(0)) - 10 }, svg, `${Math.round(heightAt(0))} m`);
+  node('text', { class: 'end-text', x: x(L) - 6, y: y(heightAt(L)) - 10, 'text-anchor': 'end' }, svg, `${Math.round(heightAt(L))} m`);
 
+  // Grade strip under the km axis: the average grade of each km, as on a race stage profile.
+  const sy = H - M.b + 28;
+  node('text', { class: 'axis-text', x: M.l - 10, y: sy + 14, 'text-anchor': 'end' }, svg, 'grade');
+  for (let a = 0; a < L; a += 1000) {
+    const b = Math.min(L, a + 1000);
+    const g = gradeAt(a, b);
+    node('rect', { class: 'grade-cell', x: x(a) + 1, y: sy, width: Math.max(0, x(b) - x(a) - 2), height: 20, rx: 2, fill: GRADE_FILL[gradeStep(g)] }, svg);
+    if (x(b) - x(a) > 36) node('text', { class: 'grade-text', x: (x(a) + x(b)) / 2, y: sy + 14, 'text-anchor': 'middle' }, svg, `${g.toFixed(1)}%`);
+  }
+  const exaggeration = ((H - M.t - M.b) / (hMax - hMin)) / ((W - M.l - M.r) / L);
+  $('profile-note').textContent = `vertical ×${Math.round(exaggeration)} · ${Math.round(corridor.drop_m)} m drop over ${km(L)} km`;
+
+  svg.hazard = node('g', {}, svg);
   svg.bands = node('g', {}, svg);
   svg.ghost = node('g', { class: 'fade ghost', opacity: 0 }, svg);
   node('title', {}, svg.ghost, 'If the truck is coasting in neutral (no engine braking)');
-  node('line', { y1: M.t - 4, y2: H - M.b }, svg.ghost);
+  node('line', { y1: M.t, y2: H - M.b }, svg.ghost);
   svg.ghostText = node('text', { y: H - M.b - 8, x: 6 }, svg.ghost, '');
   svg.fade = node('g', { class: 'fade', opacity: 0 }, svg);
-  node('line', { y1: M.t - 16, y2: H - M.b }, svg.fade);
-  svg.fadeText = node('text', { y: M.t - 22, x: 0, 'text-anchor': 'middle' }, svg.fade, '');
+  node('line', { y1: 28, y2: H - M.b }, svg.fade);
+  svg.fadeTag = node('rect', { class: 'fade-tag', y: 4, height: 24, rx: 4, x: 0, width: 0 }, svg.fade);
+  svg.fadeText = node('text', { class: 'fade-tag-text', y: 21, x: 0 }, svg.fade, '');
   svg.trucks = node('g', {}, svg);
 }
 
@@ -134,14 +186,17 @@ function ranked() {
 }
 
 function drawTrucks() {
+  const L = corridor.length_m;
   const live = new Set();
-  // Chips of trucks close together stack upwards instead of overlapping.
-  const level = new Map();
-  let prev = null;
+  // Chips go in the first lane where they don't touch the chip before them.
+  const lanes = ROW_Y.map(() => -Infinity);
+  const laneOf = new Map();
   for (const s of onRoad().sort((a, b) => a.chainage_m - b.chainage_m)) {
-    const lv = prev && x(s.chainage_m) - x(prev.chainage_m) < 54 ? level.get(prev.device_id) + 1 : 0;
-    level.set(s.device_id, lv);
-    prev = s;
+    const cx = x(Math.min(s.chainage_m, L));
+    let r = lanes.findIndex((right) => cx - right >= CHIP_W + 6);
+    if (r < 0) r = lanes.indexOf(Math.min(...lanes));
+    lanes[r] = cx;
+    laneOf.set(s.device_id, r);
   }
   for (const s of onRoad()) {
     live.add(s.device_id);
@@ -149,11 +204,13 @@ function drawTrucks() {
     if (!d) {
       const band = node('path', { class: 'band-line' }, svg.bands);
       const g = node('g', { class: 'truck', tabindex: 0, role: 'button' }, svg.trucks);
-      node('circle', { class: 'ring', r: 12 }, g);
-      g.stem = node('line', { class: 'stem', x1: 0, x2: 0, y1: -8, y2: -18 }, g);
+      g.stem = node('line', { class: 'stem', x1: 0, x2: 0 }, g);
+      node('circle', { class: 'halo', r: 11 }, g);
+      node('circle', { class: 'ring', r: 14 }, g);
       g.shape = node('path', {}, g);
-      g.chipBg = node('rect', { class: 'chip-bg', x: -24, y: -38, width: 48, height: 20, rx: 4 }, g);
-      g.chip = node('text', { class: 'chip', y: -23, 'text-anchor': 'middle' }, g, '');
+      g.chipBg = node('rect', { class: 'chip-bg', width: CHIP_W, height: CHIP_H, rx: 4 }, g);
+      g.chipMark = node('path', { class: 'chip-mark' }, g);
+      g.chip = node('text', { class: 'chip' }, g, '');
       g.title = node('title', {}, g, '');
       const pick = () => { userPicked = true; select(s.device_id); };
       g.addEventListener('click', pick);
@@ -162,29 +219,64 @@ function drawTrucks() {
       drawn.set(s.device_id, d);
     }
     const st = stateOf(s);
-    const c = Math.min(s.chainage_m, corridor.length_m);
-    d.g.style.transform = `translate(${x(c).toFixed(1)}px, ${y(heightAt(c)).toFixed(1)}px)`;
-    d.g.classList.toggle('selected', s.device_id === selected);
+    const c = Math.min(s.chainage_m, L);
+    const cx = x(c);
+    const cy = y(heightAt(c));
+    const sel = s.device_id === selected;
+    d.g.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`;
+    d.g.classList.toggle('selected', sel);
+    d.g.dataset.st = st;
     d.g.setAttribute('aria-label', `${name(s)}, ${STATE_INFO[st].word}`);
-    d.g.chip.textContent = `${s.label ?? '?'} ${tonnes(s).replace(' ', '')}`;
-    const up = level.get(s.device_id) * 24;
-    d.g.chipBg.setAttribute('y', -38 - up);
-    d.g.chip.setAttribute('y', -23 - up);
-    d.g.stem.setAttribute('y2', -18 - up);
     d.g.title.textContent = `${name(s)} · ${STATE_INFO[st].word}`;
-    // A shape per state, so colour is never the only signal.
-    const shapes = { green: 'M-6,0a6,6 0 1,0 12,0a6,6 0 1,0 -12,0', amber: 'M0,-7L7,6H-7Z', red: 'M-6,-6H6V6H-6Z', off: 'M-6,0a6,6 0 1,0 12,0a6,6 0 1,0 -12,0', none: 'M-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0' };
-    d.g.shape.setAttribute('d', shapes[st]);
-    d.g.shape.setAttribute('fill', st === 'off' ? 'var(--bg)' : COLOR[st]);
-    d.g.shape.setAttribute('stroke', COLOR[st]);
-    d.g.shape.setAttribute('stroke-width', st === 'off' ? 3 : 1);
+    // Chip in its lane above the plot, with a leader line down to the truck.
+    const top = ROW_Y[laneOf.get(s.device_id)] - cy;
+    const left = Math.min(-CHIP_W / 2, W - 2 - cx - CHIP_W);
+    d.g.chipBg.setAttribute('x', left);
+    d.g.chipBg.setAttribute('y', top);
+    d.g.chipMark.setAttribute('d', SHAPES[st]);
+    d.g.chipMark.setAttribute('transform', `translate(${left + 12},${top + CHIP_H / 2}) scale(0.62)`);
+    d.g.chip.setAttribute('x', left + 23);
+    d.g.chip.setAttribute('y', top + 15.5);
+    d.g.chip.textContent = `${s.label ?? '?'} ${tonnes(s).replace(' ', '')}`;
+    d.g.stem.setAttribute('x1', Math.max(left + 6, Math.min(0, left + CHIP_W - 6)));
+    d.g.stem.setAttribute('y1', top + CHIP_H);
+    d.g.stem.setAttribute('y2', -12);
+    // A shape per state, so colour is never the only signal; after ignition off the shape goes hollow.
+    d.g.shape.setAttribute('d', SHAPES[st]);
+    d.g.shape.setAttribute('class', `mark ${st}`);
+    // Heat ribbon behind the truck: full strength for the selected one, a thread for the others.
     d.band.setAttribute('d', roadPath(Math.max(0, c - BAND_M), Math.max(c, 1)));
     d.band.setAttribute('stroke', st === 'red' ? 'url(#hatch)' : COLOR[st]);
+    d.band.classList.toggle('selected', sel);
   }
   for (const [id, d] of drawn) {
     if (!live.has(id)) { d.g.remove(); d.band.remove(); drawn.delete(id); }
   }
   $('empty').hidden = live.size > 0;
+}
+
+// Like terrain ahead of an aircraft on a profile view: the road ahead of the
+// selected truck is painted where its brakes would be past the fade limit if it
+// kept its speed. Amber where only the cautious calibration crosses, red
+// (hatched) where both do; a dotted teal line runs from the truck to the fade line.
+function drawHazard(s) {
+  svg.hazard.replaceChildren();
+  if (!s || !Number.isFinite(s.fade_at_hi_m)) return;
+  const descentEnd = corridor.zones.find((z) => z.kind === 'descent')?.to_m ?? corridor.length_m;
+  const c = Math.min(s.chainage_m, corridor.length_m);
+  if (c >= descentEnd) return;
+  const hiFrom = Math.max(c, s.fade_at_hi_m);
+  const loFrom = Number.isFinite(s.fade_at_lo_m) ? Math.max(hiFrom, s.fade_at_lo_m) : descentEnd;
+  if (hiFrom >= descentEnd) return;
+  if (loFrom > hiFrom) {
+    node('path', { class: 'wash amber', d: underRoad(hiFrom, Math.min(loFrom, descentEnd)) }, svg.hazard);
+    node('path', { class: 'haz amber', d: roadPath(hiFrom, Math.min(loFrom, descentEnd)) }, svg.hazard);
+  }
+  if (loFrom < descentEnd) {
+    node('path', { class: 'wash red', d: underRoad(loFrom, descentEnd) }, svg.hazard);
+    node('path', { class: 'haz red', d: roadPath(loFrom, descentEnd) }, svg.hazard);
+  }
+  if (s.fade_at_hi_m > c) node('path', { class: 'projected', d: roadPath(c, s.fade_at_hi_m) }, svg.hazard);
 }
 
 function drawFadeLines(s) {
@@ -197,10 +289,19 @@ function drawFadeLines(s) {
     g.setAttribute('opacity', 0);
     return false;
   };
+  drawHazard(s);
   if (show(svg.fade, s?.fade_at_hi_m)) {
     const both = s.peak_lo_f > s.fade_limit_f;
-    const eta = !Number.isFinite(s.eta_fade_s) ? '' : s.eta_fade_s <= 0 ? ' · now' : ` · ${s.eta_fade_s} s`;
+    const eta = !Number.isFinite(s.eta_fade_s) ? '' : s.eta_fade_s <= 0 ? ' · NOW' : ` · ${dur(s.eta_fade_s)}`;
     svg.fadeText.textContent = `FADE LINE${both ? '' : ' (cautious model)'} · km ${km(s.fade_at_hi_m)}${eta}`;
+    // The tag stays inside the frame near either end.
+    const w = svg.fadeText.getComputedTextLength() + 20;
+    const fx = x(s.fade_at_hi_m);
+    const left = Math.max(4 - fx, Math.min(-w / 2, W - 4 - fx - w));
+    svg.fadeTag.setAttribute('x', left);
+    svg.fadeTag.setAttribute('width', w);
+    svg.fadeText.setAttribute('x', left + 10);
+    svg.fade.classList.toggle('cautious', !both);
   }
   if (show(svg.ghost, s?.coast_fade_at_hi_m) && s.coast_fade_at_hi_m !== s.fade_at_hi_m) {
     svg.ghostText.textContent = 'if coasting';
@@ -227,8 +328,8 @@ function drawList() {
     }
     const st = STATE_INFO[stateOf(s)];
     const [c0, c1, c2, c3, c4] = tr.children;
-    c0.className = st.cls;
-    c0.textContent = `${st.mark} ${st.word}`;
+    c0.className = `state ${st.cls}`;
+    c0.replaceChildren(ico(stateOf(s)), document.createTextNode(st.word));
     c1.textContent = `${s.label ?? '?'} (sim)`;
     c2.textContent = s.mass_kg ? Math.round(s.mass_kg / 1000) : '–';
     c3.textContent = Math.round(s.speed_kmh);
@@ -277,25 +378,31 @@ function card(a) {
   const s = trucks.get(a.device_id) ?? a;
   const div = html('article', 'card');
   const p = (text, cls) => html('p', cls, text, div);
+  const head = (st, text, right = null) => {
+    const h = html('h3', null, null, div);
+    ico(st, h);
+    html('span', 'h-text', text, h);
+    if (right) html('span', 'h-count num', right, h);
+  };
   if (a.rule === 'ENGINE_OFF') {
     div.classList.add('critical');
-    html('h3', null, `⛔ ENGINE OFF WHILE ROLLING · ${name(a)}`, div);
+    head('off', `ENGINE OFF WHILE ROLLING · ${name(a)}`);
     p(`Ignition off at km ${km(a.chainage_m)}, ${Math.round(a.speed_kmh)} km/h, inside the ghat.`);
     p('No engine braking; the air tanks stop refilling.');
     p('Call now: "Engine chalu karo, gear mein daalo."', 'script');
     p('(Start the engine, put it in gear.)', 'gloss');
   } else if (a.rule === 'FADE_RISK') {
     div.classList.add('red');
-    html('h3', null, `■ RED · ${name(a)} · ${tonnes(s)}`, div);
     const n = s.descent_id === a.descent_id ? s : a; // live numbers while the same descent goes on
-    const eta = Number.isFinite(n.eta_fade_s) ? `, in about ${n.eta_fade_s} s` : '';
+    head('red', `RED · ${name(a)} · ${tonnes(s)}`, Number.isFinite(n.eta_fade_s) ? (n.eta_fade_s > 0 ? mmss(n.eta_fade_s) : 'NOW') : null);
+    const eta = Number.isFinite(n.eta_fade_s) ? `, in about ${about(n.eta_fade_s)}` : '';
     p(n.fade_at_hi_m == null || n.eta_fade_s <= 0 ? 'Brakes at the fade limit now.' : `Brakes reach fade at km ${km(n.fade_at_hi_m)} at ${Math.round(n.speed_kmh)} km/h${eta}.`);
     p(n.safe_kmh > 0 ? `Safe speed now: ${n.safe_kmh} km/h, low gear.` : 'Stop at the next safe place and let the brakes cool.');
     p(n.safe_kmh > 0 ? `Call script: "Speed ${n.safe_kmh} pe lao, gear neeche karo."` : 'Call script: "Gaadi side mein roko, brake thande hone do."', 'script');
     p(n.safe_kmh > 0 ? `(Slow to ${n.safe_kmh}, shift down.)` : '(Pull over, let the brakes cool.)', 'gloss');
   } else {
     div.classList.add('amber');
-    html('h3', null, `▲ Over safe speed · ${name(a)}`, div);
+    head('amber', `Over safe speed · ${name(a)}`);
     p(`${Math.round(a.speed_kmh)} km/h, faster than even the optimistic model allows, for 20 s. Advisory ${a.safe_kmh} km/h.`);
   }
   const meta = html('div', 'meta', null, div);

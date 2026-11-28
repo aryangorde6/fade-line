@@ -11,7 +11,7 @@ Built for Configure 2026 by team CFG-T8UB.
 ## Status
 
 - **Code:** the whole pipeline (simulator, parser, zone, brake twin, rules, two outputs), the backend and both screens are written and tested (`npm test`: 64 tests).
-- **Backend and screens:** live at https://fade-line-641776536530.asia-south1.run.app (fleet desk at `/`, traffic post at `/police.html`, pipe check at `/pipe.html`).
+- **Backend and screens:** live at https://fade-line-641776536530.asia-south1.run.app (fleet desk at `/`, traffic post at `/police.html`, roadside sign at `/sign`, pipe check at `/pipe.html`).
 - **On Condense:** not deployed yet; waiting for the hackathon workspace. The deployment is written out step by step in [`deploy/condense.md`](deploy/condense.md).
 
 ## The problem
@@ -52,7 +52,7 @@ In the Adoshi tunnel (km 5.8–6.1) the trackers lose GPS; those 6 packets go to
 ## Judge path
 
 1. Open the live fleet desk: https://fade-line-641776536530.asia-south1.run.app. When the pipeline is idle and a recorded run is on the server, **Watch a recorded run** plays it, labelled with where and when it was recorded.
-2. Open the traffic post: https://fade-line-641776536530.asia-south1.run.app/police.html.
+2. Open the traffic post: https://fade-line-641776536530.asia-south1.run.app/police.html, and the roadside sign it would drive: https://fade-line-641776536530.asia-south1.run.app/sign (proposed pilot).
 3. The Condense pipeline: [`deploy/condense.md`](deploy/condense.md) lists every application and deployment with its settings.
 4. Run the tests: `npm install && npm test`.
 5. Reproduce the demo: [Reproduce it](#reproduce-it).

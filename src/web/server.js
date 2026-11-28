@@ -102,7 +102,7 @@ export function createServer({ token, publicDir, corridorFile = null, maxClients
   async function serveStatic(req, res, pathname) {
     let rel;
     try {
-      rel = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).slice(1);
+      rel = pathname === '/' ? 'index.html' : pathname === '/sign' ? 'sign.html' : decodeURIComponent(pathname).slice(1);
     } catch {
       throw new HttpError(400, 'bad path');
     }

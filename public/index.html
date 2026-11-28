@@ -10,9 +10,16 @@
   <script src="/desk.js" defer></script>
 </head>
 <body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-green" viewBox="-8 -8 16 16"><circle r="6.5" fill="currentColor"/></symbol>
+    <symbol id="i-amber" viewBox="-8 -8 16 16"><path d="M0,-7.2L7.6,6.4H-7.6Z" fill="currentColor"/></symbol>
+    <symbol id="i-red" viewBox="-8 -8 16 16"><path d="M-6,-6H6V6H-6Z" fill="currentColor"/></symbol>
+    <symbol id="i-off" viewBox="-8 -8 16 16"><path d="M2.9,-7L7,-2.9V2.9L2.9,7H-2.9L-7,2.9V-2.9L-2.9,-7Z" fill="currentColor"/><path d="M-4,-1.1H4V1.1H-4Z" class="ico-bar"/></symbol>
+    <symbol id="i-none" viewBox="-8 -8 16 16"><circle r="5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  </svg>
   <header class="top">
     <div class="title">
-      <h1>FADE LINE</h1>
+      <h1><svg class="brand" viewBox="0 0 28 28" aria-hidden="true"><path class="brand-road" d="M2 7 L9 9.5 L13 14 L19 19 L26 21"/><path class="brand-fade" d="M17 3 V25"/></svg>FADE LINE</h1>
       <p>Mumbai–Pune Expressway · Mumbai-bound · ghat descent past Adoshi</p>
     </div>
     <div class="status">
@@ -27,8 +34,11 @@
 
   <main class="grid">
     <section class="panel profile" aria-labelledby="profile-title">
-      <h2 id="profile-title" class="label">Elevation profile · trucks on the descent</h2>
-      <svg id="profile" viewBox="0 0 1200 460" role="img" aria-label="Side view of the descent with each truck's position and brake heat"></svg>
+      <div class="panel-head">
+        <h2 id="profile-title" class="label">Elevation profile · trucks on the descent</h2>
+        <span id="profile-note" class="num muted small"></span>
+      </div>
+      <svg id="profile" viewBox="0 0 1200 540" role="img" aria-label="Side view of the descent with each truck's position and brake heat"></svg>
       <div id="notice" class="notice" role="status" hidden>
         <p id="notice-title" class="notice-title"></p>
         <ul id="notice-lines"></ul>
@@ -81,10 +91,10 @@
   <footer class="foot">
     <span>Model: FHWA Grade Severity Rating System, two published calibrations · not field-validated · simulated trucks · road <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, elevation SRTM</span>
     <span class="legend">
-      <span class="s-green">● GREEN</span> within budget under both models ·
-      <span class="s-amber">▲ AMBER</span> fade only under the cautious model ·
-      <span class="s-red">■ RED</span> fade under both: call the driver ·
-      <span class="s-off">⛔ ENGINE OFF</span>
+      <span class="s-green"><svg class="ico" aria-hidden="true"><use href="#i-green"/></svg>GREEN</span> within budget under both models
+      <span class="s-amber"><svg class="ico" aria-hidden="true"><use href="#i-amber"/></svg>AMBER</span> fade only under the cautious model
+      <span class="s-red"><svg class="ico" aria-hidden="true"><use href="#i-red"/></svg>RED</span> fade under both: call the driver
+      <span class="s-off"><svg class="ico" aria-hidden="true"><use href="#i-off"/></svg>ENGINE OFF</span>
     </span>
   </footer>
 </body>

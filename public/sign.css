@@ -1,0 +1,22 @@
+/* Roadside LED sign: an amber dot-matrix board, readable across a room. */
+@font-face { font-family: 'IBM Plex Sans'; src: url('/fonts/IBMPlexSans-Regular.otf') format('opentype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('/fonts/IBMPlexMono-Medium.otf') format('opentype'); font-weight: 500; font-display: swap; }
+:root { --led: #FFB000; --led-bg: #120C00; --text: #E6EDF3; --muted: #8B98A9; --line: #263041; --teal: #3DB8C4; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #050608; color: var(--text); font: 13px/1.4 'IBM Plex Sans', system-ui, sans-serif; display: grid; grid-template-rows: 1fr auto; }
+::selection { background: rgba(61, 184, 196, 0.35); }
+.housing { display: grid; place-items: center; padding: 4vmin; min-height: 0; }
+#board {
+  box-sizing: content-box;
+  width: min(92vw, calc((100vh - 80px) * 4)); aspect-ratio: 124 / 31; max-height: calc(100vh - 80px);
+  background: var(--led-bg); border: 10px solid #1B1C1F; border-radius: 6px;
+  box-shadow: 0 0 0 1px #2B2D31, 0 24px 60px -20px rgba(0, 0, 0, 0.9);
+}
+.caption { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 20px; border-top: 1px solid var(--line); color: var(--muted); }
+.tag { font: 500 12px 'IBM Plex Mono', monospace; letter-spacing: 0.08em; padding: 2px 8px; border: 1px solid var(--led); color: var(--led); border-radius: 4px; }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #1A2230; color: var(--text); }
+.pipe.ok { color: #4CC38A; } .pipe.wait { color: var(--led); } .pipe.down { color: #FF5A4F; }
+.link { color: var(--teal); font-weight: 600; text-decoration: none; border-bottom: 1px solid currentColor; }
+.link:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

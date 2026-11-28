@@ -176,5 +176,10 @@ test('the road profile and the fonts are served for the screen', async () => {
   const font = await fetch(`${base}/fonts/IBMPlexMono-Regular.otf`);
   assert.equal(font.status, 200);
   assert.equal(font.headers.get('content-type'), 'font/otf');
-  for (const page of ['/', '/pipe.html', '/desk.js', '/desk.css']) assert.equal((await fetch(`${base}${page}`)).status, 200, page);
+  for (const page of ['/', '/pipe.html', '/desk.js', '/desk.css', '/police.html', '/sign.js', '/sign.css']) assert.equal((await fetch(`${base}${page}`)).status, 200, page);
+  // The roadside sign has a short address and the same CSP as every page.
+  const sign = await fetch(`${base}/sign`);
+  assert.equal(sign.status, 200);
+  assert.match(sign.headers.get('content-security-policy'), /script-src 'self'/);
+  assert.match(await sign.text(), /roadside sign/);
 });

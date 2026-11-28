@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Fade Line · roadside sign</title>
+  <link rel="stylesheet" href="/sign.css">
+  <script src="/replay.js" defer></script>
+  <script src="/sign.js" defer></script>
+</head>
+<body>
+  <main class="housing">
+    <canvas id="board" role="img" aria-label="Roadside LED sign"></canvas>
+    <p id="board-text" class="sr-only" aria-live="assertive"></p>
+  </main>
+  <footer class="caption">
+    <span class="tag">SIMULATED DATA</span>
+    <span>Roadside sign at the bottom of the ghat · proposed pilot · fed by the pipeline's police route</span>
+    <span id="pipe" class="pipe wait"><span id="pipe-text">connecting</span></span>
+    <span id="live-pill" class="pill"><span id="live-text">LIVE</span></span>
+    <a class="link" href="/police.html">Traffic post view</a>
+    <a id="replay-link" class="link" href="?replay" hidden>Watch a recorded run</a>
+    <span id="empty-text" hidden></span>
+  </footer>
+</body>
+</html>
