@@ -16,7 +16,7 @@ const ev = (frame, extra = {}) => ({
 let server;
 let base;
 before(async () => {
-  server = createServer({ token: TOKEN, publicDir: PUBLIC });
+  server = createServer({ token: TOKEN, publicDir: PUBLIC, corridorFile: fileURLToPath(new URL('../data/corridor.json', import.meta.url)) });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -167,4 +167,14 @@ test('out: a 5xx or bad token throws (the batch is retried); a 400 is skipped', 
   await assert.rejects(postRecords(base, TOKEN, one, { fetchImpl: fake(503) }), /503/);
   await assert.rejects(postRecords(base, 'wrong'.repeat(10), one), /401/);
   assert.equal((await postRecords(base, TOKEN, one, { fetchImpl: fake(400) })).dropped, 1);
+});
+
+test('the road profile and the fonts are served for the screen', async () => {
+  const c = await (await fetch(`${base}/corridor.json`)).json();
+  assert.equal(c.length_m, 12700);
+  assert.deepEqual(Object.keys(c.points[0]), ['c', 'h']);
+  const font = await fetch(`${base}/fonts/IBMPlexMono-Regular.otf`);
+  assert.equal(font.status, 200);
+  assert.equal(font.headers.get('content-type'), 'font/otf');
+  for (const page of ['/', '/pipe.html', '/desk.js', '/desk.css']) assert.equal((await fetch(`${base}${page}`)).status, 200, page);
 });

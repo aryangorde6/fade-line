@@ -3,27 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fade Line · pipe check</title>
-  <link rel="stylesheet" href="/live.css">
-  <script src="/live.js" defer></script>
+  <title>Fade Line · fleet desk</title>
+  <link rel="stylesheet" href="/desk.css">
+  <script src="/desk.js" defer></script>
 </head>
 <body>
-  <header>
-    <h1>Fade Line <span>pipe check</span></h1>
-    <p>Records arriving from the Condense pipeline, live. <strong id="status">connecting…</strong> · <span id="count">0</span> records</p>
+  <header class="top">
+    <div class="title">
+      <h1>FADE LINE</h1>
+      <p>Mumbai–Pune Expressway · Mumbai-bound · ghat descent past Adoshi</p>
+    </div>
+    <div class="status">
+      <span class="tag">SIMULATED DATA</span>
+      <span class="muted">event time <span class="num" id="clock">--:--:--</span></span>
+      <span id="pipe" class="pipe wait"><span aria-hidden="true">●</span> <span id="pipe-text">connecting</span></span>
+      <span class="pill"><span aria-hidden="true">●</span> LIVE</span>
+    </div>
   </header>
-  <main>
-    <section>
-      <h2>Trucks (latest packet)</h2>
-      <table>
-        <thead><tr><th>Reg no</th><th>IMEI</th><th>Event time</th><th>Speed</th><th>Ignition</th><th>Position</th></tr></thead>
-        <tbody id="trucks"></tbody>
-      </table>
+
+  <main class="grid">
+    <section class="panel profile" aria-labelledby="profile-title">
+      <h2 id="profile-title" class="label">Elevation profile · trucks on the descent</h2>
+      <svg id="profile" viewBox="0 0 1200 460" role="img" aria-label="Side view of the descent with each truck's position and brake heat"></svg>
+      <p id="empty" class="empty">Waiting for trucks from the Condense pipeline…</p>
     </section>
-    <section>
-      <h2>Feed (newest first, last 50)</h2>
-      <ol id="feed"></ol>
+
+    <aside class="side">
+      <section class="panel" aria-labelledby="list-title">
+        <h2 id="list-title" class="label">Trucks on the descent (<span id="count">0</span>)</h2>
+        <table class="trucks">
+          <thead><tr><th>State</th><th>Truck</th><th class="r">t</th><th class="r">km/h</th><th class="r" title="Advisory speed from the cautious model, km/h">Safe</th></tr></thead>
+          <tbody id="truck-rows"></tbody>
+        </table>
+      </section>
+      <section class="panel alerts" aria-labelledby="alerts-title">
+        <h2 id="alerts-title" class="label">Alerts · RED, engine off and overspeed only</h2>
+        <div id="cards" aria-live="polite"></div>
+        <p id="no-alerts" class="muted small">No alerts. AMBER trucks are watched, not called.</p>
+      </section>
+    </aside>
+
+    <section class="panel strip" aria-labelledby="sel-title">
+      <h2 id="sel-title" class="sel-title"><span class="label">Selected</span> <span id="sel-name">no truck yet</span></h2>
+      <div class="strip-body">
+        <div class="thermo" id="thermo-now">
+          <div class="thermo-head"><span class="label">Brakes now</span> <span class="num" id="now-text">–</span></div>
+          <div class="bar"><div class="band"></div><div class="fade-mark"><span>fade 500 °F</span></div></div>
+        </div>
+        <div class="thermo" id="thermo-bottom">
+          <div class="thermo-head"><span class="label">At the bottom, at this speed</span> <span class="num" id="bottom-text">–</span></div>
+          <div class="bar"><div class="band"></div><div class="fade-mark"><span>fade 500 °F</span></div></div>
+        </div>
+        <div class="advisory" id="advisory" title="The fastest 5 km/h step that keeps the cautious model under the fade limit. Advice, not a legal limit.">
+          <div class="sign"><span class="num" id="adv-num">–</span><span class="unit">km/h</span></div>
+          <div class="label">Advisory</div>
+        </div>
+        <dl class="facts">
+          <div><dt>To the bottom</dt><dd class="num" id="f-bottom">–</dd></div>
+          <div><dt>Packet → brake state</dt><dd class="num" id="f-latency">–</dd></div>
+          <div><dt title="The same truck with no engine braking">If coasting</dt><dd class="num" id="f-coast">–</dd></div>
+        </dl>
+      </div>
     </section>
   </main>
+
+  <footer class="foot">
+    <span>Model: FHWA Grade Severity Rating System, two published calibrations · not field-validated · simulated trucks</span>
+    <span class="legend">
+      <span class="s-green">● GREEN</span> within budget under both models ·
+      <span class="s-amber">▲ AMBER</span> fade only under the cautious model ·
+      <span class="s-red">■ RED</span> fade under both: call the driver ·
+      <span class="s-off">⛔ ENGINE OFF</span>
+    </span>
+  </footer>
 </body>
 </html>

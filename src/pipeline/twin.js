@@ -91,7 +91,7 @@ export function createTwin({ corridor: c, fleet, now = () => Date.now() }) {
   function apply(ev) {
     const truck = fleet.get(ev.device_id);
     const base = {
-      schema_version: 1, device_id: ev.device_id, reg_no: ev.reg_no, label: truck?.label ?? null,
+      schema_version: 1, device_id: ev.device_id, reg_no: ev.reg_no, label: truck?.label ?? null, truck_desc: truck?.desc ?? null,
       corridor_id: c.id, event_ts: ev.event_ts, decided_ts: now(), packet_type: ev.packet_type, live: ev.live,
       lat: ev.lat, lon: ev.lon, speed_kmh: ev.speed_kmh, ignition: ev.ignition, chainage_m: ev.chainage_m,
       zone_kind: ev.zone_kind, mass_kg: truck?.mass_kg ?? null, fade_limit_f: FADE_LIMIT_F, late: false, twin_ver: TWIN_VER,

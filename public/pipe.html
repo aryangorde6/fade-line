@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fade Line · pipe check</title>
+  <link rel="stylesheet" href="/live.css">
+  <script src="/live.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Fade Line <span>pipe check</span></h1>
+    <p>Records arriving from the Condense pipeline, live. <strong id="status">connecting…</strong> · <span id="count">0</span> records</p>
+  </header>
+  <main>
+    <section>
+      <h2>Trucks (latest packet)</h2>
+      <table>
+        <thead><tr><th>Truck</th><th>IMEI</th><th>Event time</th><th>Speed</th><th>Ignition</th><th>Position</th></tr></thead>
+        <tbody id="trucks"></tbody>
+      </table>
+    </section>
+    <section>
+      <h2>Feed (newest first, last 50)</h2>
+      <ol id="feed"></ol>
+    </section>
+  </main>
+</body>
+</html>

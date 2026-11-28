@@ -18,6 +18,8 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
+  '.otf': 'font/otf',
+  '.txt': 'text/plain; charset=utf-8',
 };
 const BASE_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; "
@@ -51,7 +53,7 @@ async function readJson(req) {
   }
 }
 
-export function createServer({ token, publicDir, maxClients = 200, heartbeatMs = 15_000, store = createStore() }) {
+export function createServer({ token, publicDir, corridorFile = null, maxClients = 200, heartbeatMs = 15_000, store = createStore() }) {
   if (!token || token.length < 32) throw new Error('INGEST_TOKEN must be set, at least 32 characters');
   const digest = (s) => createHash('sha256').update(String(s)).digest();
   const want = digest(`Bearer ${token}`);
@@ -118,6 +120,20 @@ export function createServer({ token, publicDir, maxClients = 200, heartbeatMs =
     res.end(body);
   }
 
+  // The road profile for the screen: chainage, height, zones, tunnels (no coordinates needed).
+  let corridorBody = null;
+  async function serveCorridor(res) {
+    if (!corridorBody) {
+      const c = JSON.parse(await readFile(corridorFile, 'utf8'));
+      corridorBody = JSON.stringify({
+        id: c.id, name: c.name, length_m: c.length_m, drop_m: c.drop_m, zones: c.zones, tunnels: c.tunnels,
+        points: c.points.map((p) => ({ c: p.chainage_m, h: p.h_m })),
+      });
+    }
+    res.writeHead(200, { ...BASE_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'max-age=300' });
+    res.end(corridorBody);
+  }
+
   async function route(req, res) {
     const { pathname } = new URL(req.url, 'http://localhost');
     if (pathname === '/ingest') {
@@ -126,6 +142,7 @@ export function createServer({ token, publicDir, maxClients = 200, heartbeatMs =
     }
     if (pathname === '/stream' && req.method === 'GET') return stream(req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'GET only');
+    if (pathname === '/corridor.json' && corridorFile) return serveCorridor(res);
     if (pathname === '/health') return sendJson(res, 200, { ok: true, viewers: clients.size, trucks: store.size(), ...stats });
     return serveStatic(req, res, pathname);
   }
@@ -151,6 +168,7 @@ export async function run(env = process.env) {
   const server = createServer({
     token: env.INGEST_TOKEN,
     publicDir: fileURLToPath(new URL('../../public', import.meta.url)),
+    corridorFile: fileURLToPath(new URL('../../data/corridor.json', import.meta.url)),
   });
   const port = Number(env.PORT ?? 8080);
   server.listen(port, () => console.log(`web listening on :${port}`));

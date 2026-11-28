@@ -17,7 +17,7 @@ function row(cells) {
 
 function renderTrucks() {
   $('trucks').replaceChildren(...[...trucks.values()].map((e) => row([
-    e.reg_no, e.device_id, time(e.event_ts), `${Number(e.speed_kmh).toFixed(1)} km/h`,
+    e.label ? `${e.label} (sim)` : '—', e.device_id, time(e.event_ts), `${Number(e.speed_kmh).toFixed(1)} km/h`,
     e.ignition ? 'on' : 'off', `${Number(e.lat).toFixed(5)}, ${Number(e.lon).toFixed(5)}`,
   ])));
 }
