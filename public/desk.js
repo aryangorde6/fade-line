@@ -1,4 +1,5 @@
-// Fade Line desk view. Live from /stream (Server-Sent Events). All text goes
+// Fade Line desk view. Live from /stream (Server-Sent Events), or at /?replay a
+// recorded run of the pipeline played back with its own timing. All text goes
 // in through textContent and SVG through createElementNS: no HTML from data.
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const W = 1200;
@@ -6,6 +7,9 @@ const H = 460;
 const M = { l: 60, r: 24, t: 52, b: 40 };
 const BAND_M = 3000; // heat ribbon length behind each truck
 const STALE_MS = 120_000; // event time without news before a truck leaves the screen
+const REPLAY = new URLSearchParams(location.search).has('replay');
+const RECORDING = '/recorded/run.json';
+const MAX_GAP_MS = 5000; // longer silences in a recording are shortened on playback
 
 const $ = (id) => document.getElementById(id);
 const svg = $('profile');
@@ -261,8 +265,10 @@ function drawStrip() {
   document.querySelector('#advisory .unit').hidden = !(s.safe_kmh > 0);
   const mins = Math.round(s.eta_bottom_s / 60);
   $('f-bottom').textContent = s.zone_kind === 'bottom' ? 'at the bottom' : `${km(corridor.length_m - s.chainage_m)} km · ${mins < 1 ? '<1' : mins} min`;
-  const lat = (s.decided_ts - s.event_ts) / 1000;
-  $('f-latency').textContent = lat >= 0 && lat < 60 ? `${lat.toFixed(1)} s` : 'replayed run';
+  // From when the tracker sent the packet (our simulator stamps sent_ts; a real
+  // tracker's event time is close to it) to when the twin decided.
+  const lat = (s.decided_ts - (s.sent_ts ?? s.event_ts)) / 1000;
+  $('f-latency').textContent = lat >= 0 && lat < 60 ? `${lat.toFixed(1)} s` : s.late ? 'late packet' : '–';
   $('f-coast').textContent = Number.isFinite(s.coast_peak_hi_f) ? `peak ${s.coast_peak_hi_f} °F` : '–';
 }
 
@@ -293,7 +299,7 @@ function card(a) {
     p(`${Math.round(a.speed_kmh)} km/h, faster than even the optimistic model allows, for 20 s. Advisory ${a.safe_kmh} km/h.`);
   }
   const meta = html('div', 'meta', null, div);
-  const lat = (a.decided_ts - a.event_ts) / 1000;
+  const lat = (a.decided_ts - (a.sent_ts ?? a.event_ts)) / 1000;
   const how = a.rule === 'ENGINE_OFF' ? 'on the ignition-off packet' : `raised at km ${km(a.chainage_m)}`;
   html('span', null, `${a.late ? 'late (history) · ' : ''}${how}${lat >= 0 && lat < 60 ? ` · ${lat.toFixed(1)} s` : ''}`, meta);
   const btn = html('button', null, acked.has(a.episode_id) ? 'Acknowledged' : 'Acknowledge', meta);
@@ -382,10 +388,73 @@ function connect() {
   });
 }
 
+// ---- recorded run ----------------------------------------------------------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function resetView() {
+  trucks.clear();
+  alerts.clear();
+  acked.clear();
+  lastEventTs = 0;
+  selected = null;
+  userPicked = false;
+  schedule();
+}
+
+async function offerReplay() {
+  const res = await fetch(RECORDING, { method: 'HEAD' }).catch(() => null);
+  if (res?.ok) $('replay-link').hidden = $('empty-replay').hidden = false;
+}
+
+async function replay() {
+  const link = $('replay-link');
+  link.textContent = 'Back to live';
+  link.href = '/';
+  link.hidden = false;
+  $('live-pill').classList.add('replay');
+  $('live-text').textContent = 'REPLAY';
+  $('empty-text').textContent = 'Loading the recorded run…';
+  const res = await fetch(RECORDING).catch(() => null);
+  if (!res?.ok) {
+    $('pipe').className = 'pipe down';
+    $('pipe-text').textContent = 'no recorded run on this server';
+    $('empty-text').textContent = 'No recorded run yet.';
+    return;
+  }
+  const run = await res.json();
+  const when = new Date(run.captured_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  $('pipe').className = 'pipe ok';
+  $('pipe-text').textContent = `recorded ${when} · ${run.source}`;
+  $('empty-text').textContent = 'Recorded run starting…';
+  let due = 0;
+  let prev = 0;
+  const plan = run.records.map((r) => {
+    due += Math.min(Math.max(0, r.t - prev), MAX_GAP_MS);
+    prev = r.t;
+    return [due, r];
+  });
+  for (;;) {
+    resetView();
+    const start = performance.now();
+    for (const [at, r] of plan) {
+      const wait = at - (performance.now() - start);
+      if (wait > 0) await sleep(wait);
+      keep(r);
+      schedule();
+    }
+    await sleep(10_000); // hold the last frame, then play it again
+  }
+}
+
 (async function init() {
   corridor = await (await fetch('/corridor.json')).json();
   drawProfile();
   render();
+  if (REPLAY) {
+    replay();
+    return;
+  }
   connect();
   setInterval(tickStatus, 1000);
+  offerReplay();
 })();

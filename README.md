@@ -16,6 +16,7 @@ Built for Configure 2026 (team CFG-T8UB). Work in progress: this README is fille
 - [x] Rules stage (`MODE=rules`: ENGINE_OFF, FADE_RISK, OVERSPEED from `config/rules.json`, overridable per deployment with `RULES_JSON`; deterministic episode IDs)
 - [x] Output stage (`MODE=out`: topics to the backend) and backend (`MODE=web`: `/ingest` behind a bearer token, live `/stream` over Server-Sent Events, a pipe-check page)
 - [x] Fleet desk screen (`/`): side view of the descent with each truck, its heat band and the selected truck's fade line; trucks ranked by risk; RED, engine-off and overspeed cards with call scripts; brake band now and at the bottom; advisory speed. Pipe check at `/pipe.html`
+- [x] Recorded run: `tools/record-run.js` saves what `/stream` sent during a pipeline run to `public/recorded/run.json`; the screen plays it back at `/?replay`, labelled with where the data came from (no recording committed yet)
 
 ## Run the tests
 
@@ -44,6 +45,16 @@ MODE=out node src/app.js           # terminal 3: forwards the topics to the back
 ```
 
 The token is stored in Secret Manager, the service runs as its own service account with no project roles, on one instance (state is in memory). Open the printed URL to watch records arrive. `node tools/push-sim.js` skips Kafka and Condense and posts simulated packets straight to the backend: a check of the backend and page only, not the pipeline.
+
+## Recorded run
+
+While the pipeline plays the demo, record what the backend streams, so the screen can replay it when the pipeline is idle:
+
+```bash
+node tools/record-run.js --source "Condense pipeline"   # stops 60 s after the last record
+```
+
+It writes `public/recorded/run.json` (one record per line, with its arrival time); redeploy the backend to serve it. The screen then offers "Watch a recorded run" (`/?replay`) and shows the `--source` text and the capture time in the header.
 
 ## Physics
 

@@ -20,6 +20,7 @@ const TYPES = {
   '.woff2': 'font/woff2',
   '.otf': 'font/otf',
   '.txt': 'text/plain; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', // the recorded run
 };
 const BASE_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; "

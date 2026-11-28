@@ -51,7 +51,7 @@ export function createRules(cfg, { corridorLengthM, now = () => Date.now() } = {
     return {
       schema_version: 1, episode_id: `${s.descent_id}:${rule}:${t.count[rule]}`, rule, state,
       severity: cfg[key].severity, device_id: s.device_id, reg_no: s.reg_no, label: s.label,
-      corridor_id: s.corridor_id, descent_id: s.descent_id, event_ts: s.event_ts, decided_ts: now(), late: s.late,
+      corridor_id: s.corridor_id, descent_id: s.descent_id, event_ts: s.event_ts, sent_ts: s.sent_ts ?? null, decided_ts: now(), late: s.late,
       chainage_m: s.chainage_m, speed_kmh: s.speed_kmh, safe_kmh: s.safe_kmh, peak_lo_f: s.peak_lo_f, peak_hi_f: s.peak_hi_f,
       fade_at_hi_m: s.fade_at_hi_m, eta_fade_s: s.eta_fade_s, eta_bottom_s: s.eta_bottom_s,
       message: state === 'FIRING' ? message(rule, s, cfg, left) : null, rules_ver: cfg.version,

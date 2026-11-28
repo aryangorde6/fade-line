@@ -17,7 +17,8 @@
       <span class="tag">SIMULATED DATA</span>
       <span class="muted">event time <span class="num" id="clock">--:--:--</span></span>
       <span id="pipe" class="pipe wait"><span aria-hidden="true">●</span> <span id="pipe-text">connecting</span></span>
-      <span class="pill"><span aria-hidden="true">●</span> LIVE</span>
+      <a id="replay-link" class="mode-link" href="/?replay" hidden>Watch a recorded run</a>
+      <span id="live-pill" class="pill"><span aria-hidden="true">●</span> <span id="live-text">LIVE</span></span>
     </div>
   </header>
 
@@ -25,7 +26,10 @@
     <section class="panel profile" aria-labelledby="profile-title">
       <h2 id="profile-title" class="label">Elevation profile · trucks on the descent</h2>
       <svg id="profile" viewBox="0 0 1200 460" role="img" aria-label="Side view of the descent with each truck's position and brake heat"></svg>
-      <p id="empty" class="empty">Waiting for trucks from the Condense pipeline…</p>
+      <div id="empty" class="empty">
+        <p id="empty-text">Waiting for trucks from the Condense pipeline…</p>
+        <p id="empty-replay" hidden>Pipeline idle? <a href="/?replay">Watch a recorded run</a>.</p>
+      </div>
     </section>
 
     <aside class="side">
