@@ -1,6 +1,6 @@
 /* Traffic post view: on top of desk.css (colours, type, header, footer).
-   A rugged tablet at a highway post: read outdoors, in sunlight, at arm's length,
-   so bigger type, heavier rules and a solid red band on every hot truck. */
+   The infrared brake-screening station at the bottom of the ghat: read at arm's
+   length, so bigger type, heavier rules and a solid red band on every hot truck. */
 body.tablet { font-size: 16px; }
 .tablet .label { font-size: 15px; }
 .post {
@@ -17,27 +17,27 @@ body.tablet { font-size: 16px; }
 
 article.hot {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px;
-  background: var(--paper); border: 2px solid var(--red); border-radius: 2px;
+  background: var(--paper-2); border: 2px solid var(--red-fill);
   padding: 0 20px 14px; animation: slide-in 180ms ease-out, pulse 600ms ease-in-out 180ms 2;
 }
 .hot h3 {
   grid-column: 1 / -1; grid-row: 1; margin: 0 -20px 6px; padding: 10px 20px;
-  background: var(--red); color: #FFFFFF; font-size: 22px; font-weight: 600; display: flex; align-items: center;
+  background: var(--red-fill); color: #FFFFFF; font-size: 22px; font-weight: 600; display: flex; align-items: center;
 }
 .hot h3 .ico { width: 18px; height: 18px; margin-right: 10px; color: #FFFFFF; }
-.hot h3 .ico-bar { fill: var(--red); }
+.hot h3 .ico-bar { fill: var(--red-fill); }
 .hot > p { grid-column: 1; }
 .hot .who { margin: 0; font-size: 21px; font-weight: 600; }
 .hot .why, .hot .do { margin: 0; }
 .hot .do strong { font-weight: 600; }
 .hot .eta { grid-column: 2; grid-row: 2 / 5; text-align: right; align-self: start; }
-.hot .eta .num { display: block; font-size: 56px; font-weight: 500; line-height: 1; }
+.hot .eta .num { display: block; font-size: 56px; font-weight: 500; line-height: 1; color: #FCBD3A; }
 .hot .eta .label { display: block; margin-top: 4px; color: var(--muted); font-weight: 400; }
 .hot .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); font: 13px var(--mono); color: var(--muted); }
-.hot button { font: 600 15px var(--sans); color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 2px; padding: 8px 16px; cursor: pointer; }
-.hot button:hover { background: var(--paper-2); }
-.hot button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-.hot.arrived .eta .num { color: var(--red); font-size: 34px; }
+.hot button { font: 600 15px var(--sans); color: var(--ink); background: transparent; border: 2px solid var(--ink); padding: 8px 16px; cursor: pointer; }
+.hot button:hover { background: rgba(255, 255, 255, 0.08); }
+.hot button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.hot.arrived .eta .num { color: #FFFFFF; font-size: 34px; }
 .hot.acked { border-color: var(--muted); animation: none; }
 .hot.acked h3 { background: var(--muted); }
 .hot.acked h3 .ico-bar { fill: var(--muted); }
@@ -56,18 +56,19 @@ article.hot {
   .hot .eta { grid-column: 1; grid-row: auto; text-align: left; }
 }
 
-/* The approach strip, drawn like the desk's chart */
+/* The approach strip, in the same thermal image as the desk */
 .approach { width: 100%; height: auto; display: block; }
 .ap-zone { fill: var(--paper-2); }
-.ap-ground { fill: #E6DAC6; }
-.ap-road { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.ap-ground { fill: #171222; }
+.ap-road { fill: none; stroke: var(--road); stroke-width: 2; stroke-linejoin: round; }
 .ap-tunnel { stroke: var(--paper); stroke-width: 6; }
-.ap-tunnel-hidden { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.ap-tunnel-hidden { fill: none; stroke: var(--road); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .ap-axis { fill: var(--muted); font: 12px var(--mono); }
-.ap-post { stroke: var(--blue); stroke-width: 2; }
-.ap-post-text { fill: var(--blue); font: 600 12px var(--sans); letter-spacing: 0.06em; }
-.ap-truck circle { fill: var(--muted); stroke: var(--paper); stroke-width: 2; }
-.ap-truck.hot circle { fill: var(--red); stroke: var(--ink); stroke-width: 1.25; }
+.ap-post { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ap-post-text { fill: var(--accent); font: 500 12px var(--mono); letter-spacing: 0.06em; }
+.ap-truck circle { fill: var(--muted); stroke: var(--canvas); stroke-width: 2; }
+/* A hot truck glows the way its brakes would on the camera. */
+.ap-truck.hot circle { fill: #FCBD3A; stroke: #FFFFFF; stroke-width: 1.25; filter: drop-shadow(0 0 4px #F4731A) drop-shadow(0 0 10px #DE3A35); }
 .ap-stem { stroke: var(--red); stroke-width: 1; }
-.ap-chip { fill: var(--paper); stroke: var(--red); stroke-width: 1.5; }
+.ap-chip { fill: var(--paper-2); stroke: var(--red); stroke-width: 1.5; }
 .ap-chip-text { fill: var(--ink); font: 500 12px var(--mono); }

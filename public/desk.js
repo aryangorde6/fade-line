@@ -4,14 +4,33 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const W = 1200;
 const H = 540;
-const M = { l: 64, r: 28, t: 112, b: 64 };
+const M = { l: 64, r: 96, t: 112, b: 64 }; // right margin holds the temperature scale
 const ROW_Y = [34, 60, 86]; // truck chips sit in lanes above the plot, like town names on a stage profile
 const CHIP_W = 66;
 const CHIP_H = 22;
 // Terrain and the grade strip are shaded by slope: <3 %, 3–5 %, 5–7 %, >7 %.
-// Survey-map browns: the steeper the pitch, the darker the ground.
-const GRADE_FILL = ['#F1ECE3', '#E6DAC6', '#D7C2A2', '#C6A77C'];
+// Cold ground in the thermal image: the steeper the pitch, the lighter the violet.
+const GRADE_FILL = ['#110E19', '#171222', '#1E172D', '#271D3A'];
 const gradeStep = (g) => (g < 3 ? 0 : g < 5 ? 1 : g < 7 ? 2 : 3);
+// The screens look through an infrared camera: heat is the only colour, on the
+// ironbow scale thermal cameras use (cold near-black violet → red → white-hot).
+// 100–800 °F across the scale puts the 500 °F fade limit in the red.
+const IRON = [[0, '#05030D'], [0.12, '#1C0B4D'], [0.28, '#5A0F86'], [0.44, '#A6157C'], [0.58, '#DE3A35'], [0.72, '#F4731A'], [0.86, '#FCBD3A'], [0.95, '#FFEA94'], [1, '#FFFFFF']];
+const T_MIN = 100;
+const T_MAX = 800;
+const heatT = (f) => Math.max(0, Math.min(1, (f - T_MIN) / (T_MAX - T_MIN)));
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+function iron(f) {
+  const t = heatT(f);
+  let i = 1;
+  while (i < IRON.length - 1 && IRON[i][0] < t) i++;
+  const [t0, c0] = IRON[i - 1];
+  const [t1, c1] = IRON[i];
+  const k = (t - t0) / (t1 - t0);
+  const a = rgb(c0);
+  const b = rgb(c1);
+  return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(',')})`;
+}
 const BAND_M = 3000; // heat ribbon length behind each truck
 const STALE_MS = 120_000; // event time without news before a truck leaves the screen
 
@@ -119,9 +138,17 @@ function drawProfile() {
   hMin = Math.floor((Math.min(...corridor.points.map((p) => p.h)) - 40) / 100) * 100;
   hMax = Math.ceil((Math.max(...corridor.points.map((p) => p.h)) + 20) / 100) * 100;
   const defs = node('defs', {}, svg);
-  const hatch = node('pattern', { id: 'hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-  node('rect', { width: 8, height: 8, fill: '#C62A20' }, hatch);
-  node('rect', { width: 3, height: 8, fill: '#FFFFFF' }, hatch);
+  const glow = node('filter', { id: 'glow', x: '-100%', y: '-100%', width: '300%', height: '300%' }, defs);
+  node('feGaussianBlur', { stdDeviation: 5 }, glow);
+  svg.heatGrad = node('linearGradient', { id: 'heat-ahead', gradientUnits: 'userSpaceOnUse', y1: 0, y2: 0 }, defs);
+  // Heat radiates down from the road into the ground, fading out.
+  const down = node('linearGradient', { id: 'down', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+  node('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': 0.85 }, down);
+  node('stop', { offset: 1, 'stop-color': '#fff', 'stop-opacity': 0 }, down);
+  const mask = node('mask', { id: 'fade-down', maskContentUnits: 'objectBoundingBox' }, defs);
+  node('rect', { width: 1, height: 1, fill: 'url(#down)' }, mask);
+  const scaleGrad = node('linearGradient', { id: 'iron-scale', x1: 0, y1: 1, x2: 0, y2: 0 }, defs);
+  for (const [o, c] of IRON) node('stop', { offset: o, 'stop-color': c }, scaleGrad);
 
   const grid = node('g', {}, svg);
   // Graph paper: a fine 20 m × 200 m grid under the 100 m × 1 km lines.
@@ -170,6 +197,19 @@ function drawProfile() {
   const exaggeration = ((H - M.t - M.b) / (hMax - hMin)) / ((W - M.l - M.r) / L);
   $('profile-note').textContent = `vertical ×${Math.round(exaggeration)} · ${Math.round(corridor.drop_m)} m drop over ${km(L)} km`;
 
+  // The camera's temperature scale down the right edge: fade limit marked, each truck pinned to it.
+  const bx = W - M.r + 40;
+  svg.ty = (f) => M.t + (1 - heatT(f)) * (H - M.t - M.b);
+  const bar = node('rect', { class: 'scale-bar', x: bx, y: M.t, width: 12, height: H - M.t - M.b, fill: 'url(#iron-scale)' }, svg);
+  node('title', {}, bar, 'Brake temperature now (cautious calibration) on the ironbow scale, 100–800 °F');
+  node('text', { class: 'scale-title', x: bx + 6, y: M.t - 12, 'text-anchor': 'middle' }, svg, 'brakes °F');
+  for (const f of [100, 300, 500, 700, 800]) {
+    const fade = f === 500;
+    node('line', { class: fade ? 'scale-fade' : 'scale-tick', x1: fade ? bx - 4 : bx + 12, x2: bx + 17, y1: svg.ty(f), y2: svg.ty(f) }, svg);
+    node('text', { class: fade ? 'scale-text fade-txt' : 'scale-text', x: bx + 20, y: svg.ty(f) + 4 }, svg, fade ? '500 fade' : String(f));
+  }
+  svg.scaleMarks = node('g', {}, svg);
+
   svg.hazard = node('g', {}, svg);
   svg.bands = node('g', {}, svg);
   svg.ghost = node('g', { class: 'fade ghost', opacity: 0 }, svg);
@@ -211,8 +251,11 @@ function drawTrucks() {
       const band = node('path', { class: 'band-line' }, svg.bands);
       const g = node('g', { class: 'truck', tabindex: 0, role: 'button' }, svg.trucks);
       g.stem = node('line', { class: 'stem', x1: 0, x2: 0 }, g);
-      node('circle', { class: 'halo', r: 11 }, g);
-      node('circle', { class: 'ring', r: 14 }, g);
+      g.glow = node('circle', { class: 'glow', r: 0, filter: 'url(#glow)' }, g);
+      node('circle', { class: 'halo', r: 10 }, g);
+      // The camera's spot-meter reticle marks the selected truck.
+      node('path', { class: 'ring', d: 'M-14,0a14,14 0 1,0 28,0a14,14 0 1,0 -28,0M-22,0H-16M16,0H22M0,-22V-16M0,16V22' }, g);
+      g.spot = node('text', { class: 'spot', x: 20, y: 32 }, g, '');
       g.shape = node('path', {}, g);
       g.chipBg = node('rect', { class: 'chip-bg', width: CHIP_W, height: CHIP_H, rx: 2 }, g);
       g.chipMark = node('path', { class: 'chip-mark' }, g);
@@ -250,39 +293,66 @@ function drawTrucks() {
     // A shape per state, so colour is never the only signal; after ignition off the shape goes hollow.
     d.g.shape.setAttribute('d', SHAPES[st]);
     d.g.shape.setAttribute('class', `mark ${st}`);
-    // Heat ribbon behind the truck: full strength for the selected one, a thread for the others.
+    // Its brakes glow at their temperature now; the reticle reads it out.
+    const hot = Number.isFinite(s.t_now_hi_f) ? s.t_now_hi_f : null;
+    d.g.glow.setAttribute('fill', hot == null ? 'none' : iron(hot));
+    d.g.glow.setAttribute('r', hot == null ? 0 : (11 + 13 * heatT(hot)).toFixed(1));
+    d.g.spot.textContent = sel && hot != null ? `${hot} °F` : '';
+    // Heat trail behind the truck: full strength for the selected one, a thread for the others.
     d.band.setAttribute('d', roadPath(Math.max(0, c - BAND_M), Math.max(c, 1)));
-    d.band.setAttribute('stroke', st === 'red' ? 'url(#hatch)' : COLOR[st]);
+    d.band.setAttribute('stroke', hot == null ? COLOR[st] : iron(hot));
     d.band.classList.toggle('selected', sel);
   }
   for (const [id, d] of drawn) {
     if (!live.has(id)) { d.g.remove(); d.band.remove(); drawn.delete(id); }
   }
+  // Pin each truck to the temperature scale, hottest at the top; near-equal ones step left.
+  svg.scaleMarks.replaceChildren();
+  let prevY = -Infinity;
+  let dx = 0;
+  for (const s of onRoad().filter((t) => Number.isFinite(t.t_now_hi_f)).sort((a, b) => b.t_now_hi_f - a.t_now_hi_f)) {
+    const yy = svg.ty(s.t_now_hi_f);
+    dx = yy - prevY < 13 ? dx + 16 : 0;
+    prevY = yy;
+    const g = node('g', { class: `scale-mark${s.device_id === selected ? ' selected' : ''}`, transform: `translate(${W - M.r + 37 - dx},${yy.toFixed(1)})` }, svg.scaleMarks);
+    node('path', { d: 'M0,0L-6,-4.5V4.5Z' }, g);
+    node('text', { x: -9, y: 4, 'text-anchor': 'end' }, g, s.label ?? '?');
+  }
   $('empty').hidden = live.size > 0;
 }
 
-// Like terrain ahead of an aircraft on a profile view: the road ahead of the
-// selected truck is painted where its brakes would be past the fade limit if it
-// kept its speed. Amber where only the cautious calibration crosses, red
-// (hatched) where both do; a dotted teal line runs from the truck to the fade line.
+// Like terrain ahead of an aircraft on a profile view, the road ahead of the
+// selected truck is painted with its brake heat if it kept its speed, on the
+// camera's scale. The colours pass through the twin's own numbers (cautious
+// calibration): now at the truck, 500 °F at its fade point, and its temperature
+// at the bottom; between them the heat is drawn linearly.
+function heatAt(knots, m) {
+  for (let i = 1; i < knots.length; i++) {
+    const [a, ta] = knots[i - 1];
+    const [b, tb] = knots[i];
+    if (m <= b) return ta + ((tb - ta) * (m - a)) / Math.max(1, b - a);
+  }
+  return knots.at(-1)[1];
+}
 function drawHazard(s) {
   svg.hazard.replaceChildren();
-  if (!s || !Number.isFinite(s.fade_at_hi_m)) return;
+  if (!s || !Number.isFinite(s.t_now_hi_f) || !Number.isFinite(s.t_bottom_hi_f)) return;
   const descentEnd = corridor.zones.find((z) => z.kind === 'descent')?.to_m ?? corridor.length_m;
   const c = Math.min(s.chainage_m, corridor.length_m);
-  if (c >= descentEnd) return;
-  const hiFrom = Math.max(c, s.fade_at_hi_m);
-  const loFrom = Number.isFinite(s.fade_at_lo_m) ? Math.max(hiFrom, s.fade_at_lo_m) : descentEnd;
-  if (hiFrom >= descentEnd) return;
-  if (loFrom > hiFrom) {
-    node('path', { class: 'wash amber', d: underRoad(hiFrom, Math.min(loFrom, descentEnd)) }, svg.hazard);
-    node('path', { class: 'haz amber', d: roadPath(hiFrom, Math.min(loFrom, descentEnd)) }, svg.hazard);
-  }
-  if (loFrom < descentEnd) {
-    node('path', { class: 'wash red', d: underRoad(loFrom, descentEnd) }, svg.hazard);
-    node('path', { class: 'haz red', d: roadPath(loFrom, descentEnd) }, svg.hazard);
-  }
-  if (s.fade_at_hi_m > c) node('path', { class: 'projected', d: roadPath(c, s.fade_at_hi_m) }, svg.hazard);
+  if (c >= descentEnd - 50) return;
+  const knots = [[c, s.t_now_hi_f]];
+  if (Number.isFinite(s.fade_at_hi_m) && s.fade_at_hi_m > c && s.fade_at_hi_m < descentEnd) knots.push([s.fade_at_hi_m, s.fade_limit_f ?? 500]);
+  knots.push([descentEnd, s.t_bottom_hi_f]);
+  svg.heatGrad.setAttribute('x1', x(c).toFixed(1));
+  svg.heatGrad.setAttribute('x2', x(descentEnd).toFixed(1));
+  const N = 32;
+  svg.heatGrad.replaceChildren();
+  for (let i = 0; i <= N; i++) node('stop', { offset: (i / N).toFixed(3), 'stop-color': iron(heatAt(knots, c + ((descentEnd - c) * i) / N)) }, svg.heatGrad);
+  const tip = `Brake heat ahead at this speed (cautious model): ${s.t_now_hi_f} °F now${knots.length > 2 ? `, 500 °F at km ${km(s.fade_at_hi_m)}` : ''}, ${s.t_bottom_hi_f} °F at the bottom`;
+  const wash = node('path', { class: 'heat-wash', d: underRoad(c, descentEnd), fill: 'url(#heat-ahead)', mask: 'url(#fade-down)' }, svg.hazard);
+  node('title', {}, wash, tip);
+  const road = node('path', { class: 'heat-road', d: roadPath(c, descentEnd), stroke: 'url(#heat-ahead)' }, svg.hazard);
+  node('title', {}, road, tip);
 }
 
 function drawFadeLines(s) {
@@ -346,11 +416,12 @@ function drawList() {
 }
 
 function setBar(el, lo, hi, st) {
-  const scale = (f) => Math.max(0, Math.min(100, ((f - 100) / 800) * 100)); // 100–900 °F
+  const scale = (f) => heatT(f) * 100; // the camera's 100–800 °F scale
   const band = el.querySelector('.band');
   band.className = `band ${st === 'off' ? 'red' : st}`;
   band.style.left = `${scale(lo)}%`;
   band.style.width = `${Math.max(1, scale(hi) - scale(lo))}%`;
+  band.style.background = `linear-gradient(90deg, ${iron(lo)}, ${iron(hi)})`;
   el.querySelector('.fade-mark').style.left = `${scale(500)}%`;
 }
 
