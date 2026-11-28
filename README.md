@@ -10,7 +10,8 @@ Built for Configure 2026 by team CFG-T8UB.
 
 ## Status
 
-- **Code:** the whole pipeline (simulator, parser, zone, brake twin, rules, two outputs), the backend and both screens are written and tested (`npm test`: 64 tests).
+- **Code:** the whole pipeline (simulator, parser, zone, brake twin, rules, two outputs), the backend and the three screens are written and tested (`npm test`: 65 tests).
+- **Write-up and declarations:** [`docs/WRITEUP.md`](docs/WRITEUP.md), [`DECLARATIONS.md`](DECLARATIONS.md).
 - **Backend and screens:** live at https://fade-line-641776536530.asia-south1.run.app (fleet desk at `/`, traffic post at `/police.html`, roadside sign at `/sign`, pipe check at `/pipe.html`).
 - **On Condense:** not deployed yet; waiting for the hackathon workspace. The deployment is written out step by step in [`deploy/condense.md`](deploy/condense.md).
 
