@@ -70,6 +70,8 @@ function html(tag, cls, text, parent) {
   return n;
 }
 const km = (m) => (m / 1000).toFixed(1);
+// Packet-to-decision time: on Condense it is a few milliseconds, so tenths of a second would read 0.0.
+const since = (s) => (s < 1 ? `${Math.round(s * 1000)} ms` : `${s.toFixed(1)} s`);
 // Durations: seconds while short, then m:ss, so nobody converts 497 s in their head.
 const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 const dur = (sec) => (sec < 90 ? `${Math.round(sec)} s` : mmss(sec));
@@ -404,7 +406,7 @@ function drawStrip() {
   // From when the tracker sent the packet (our simulator stamps sent_ts; a real
   // tracker's event time is close to it) to when the twin decided.
   const lat = (s.decided_ts - (s.sent_ts ?? s.event_ts)) / 1000;
-  $('f-latency').textContent = lat >= 0 && lat < 60 ? `${lat.toFixed(1)} s` : s.late ? 'late packet' : '–';
+  $('f-latency').textContent = lat >= 0 && lat < 60 ? since(lat) : s.late ? 'late packet' : '–';
   $('f-coast').textContent = Number.isFinite(s.coast_peak_hi_f) ? `peak ${s.coast_peak_hi_f} °F` : '–';
 }
 
@@ -444,7 +446,7 @@ function card(a) {
   const lat = (a.decided_ts - (a.sent_ts ?? a.event_ts)) / 1000;
   const how = a.rule === 'ENGINE_OFF' ? 'On the ignition-off packet' : `Raised at km ${km(a.chainage_m)}`;
   const post = [...police.values()].some((p) => p.descent_id === a.descent_id && p.state === 'FIRING' && p.reasons?.includes(a.rule));
-  html('span', null, `${a.late ? 'Late, from history. ' : ''}${how}${lat >= 0 && lat < 60 ? `, ${lat.toFixed(1)} s after the packet` : ''}.${post ? ' Traffic post alerted.' : ''}`, meta);
+  html('span', null, `${a.late ? 'Late, from history. ' : ''}${how}${lat >= 0 && lat < 60 ? `, ${since(lat)} after the packet` : ''}.${post ? ' Traffic post alerted.' : ''}`, meta);
   const btn = html('button', null, acked.has(a.episode_id) ? 'Acknowledged' : 'Acknowledge', meta);
   btn.type = 'button';
   btn.addEventListener('click', () => { acked.add(a.episode_id); drawCards(); });

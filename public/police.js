@@ -157,7 +157,7 @@ function card(a) {
   el('span', 'label', atBottom ? 'in the bottom zone' : `to the bottom${left}`, box);
   const meta = el('div', 'meta', null, div);
   const lat = (a.decided_ts - (a.sent_ts ?? a.event_ts)) / 1000;
-  el('span', null, `Alerted ${clock(a.event_ts)} at km ${km(a.chainage_m)}${lat >= 0 && lat < 60 ? `, ${lat.toFixed(1)} s after the packet` : ''}.`, meta);
+  el('span', null, `Alerted ${clock(a.event_ts)} at km ${km(a.chainage_m)}${lat >= 0 && lat < 60 ? `, ${lat < 1 ? `${Math.round(lat * 1000)} ms` : `${lat.toFixed(1)} s`} after the packet` : ''}.`, meta);
   const btn = el('button', null, acked.has(a.episode_id) ? 'Acknowledged' : 'Acknowledge', meta);
   btn.type = 'button';
   btn.addEventListener('click', () => { acked.add(a.episode_id); render(); });

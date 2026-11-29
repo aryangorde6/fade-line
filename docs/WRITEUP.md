@@ -14,16 +14,16 @@ At the posted 40 km/h, the demo's 30 t truck stays GREEN while a legally loaded 
 
 ## How Condense is used
 
-<!-- TODO(submit): confirm every line below against the real deployment and add what changed. -->
-
-Condense runs the whole pipeline as 7 deployments of 3 applications built from this repository, on the shared Kafka with every topic, consumer group and client ID under the team prefix:
+Condense runs the whole pipeline as 7 deployments of 3 applications published from this repository (`fadelinesim` as an input connector, `fadelinetransform` as a transform, `fadelineout` as an output connector), on the shared Kafka with every topic, consumer group and client ID under the team prefix. The deployments are AIS-140 truck simulator, Parser, Zone, Brake twin, Rules, Fleet desk output and Traffic post output:
 
 - **Ingestion:** an input connector app (the AIS-140 truck simulator) produces raw `$,NRM` sentences keyed by IMEI, so each truck stays in order across the two partitions.
 - **Processing:** the parser transform checks each checksum and types every packet; unparseable rows, packets without a GPS fix and bad timestamps go to a dead-letter topic with a reason.
 - **Transformation:** the zone transform snaps each fix to the corridor; the brake twin, a stateful transform, folds each truck's packets in event time into four temperature tracks, the fade point, the advisory speed and ETAs.
 - **Routing:** the rules transform makes every decision and splits alerts onto two topics; two output connector apps deliver them to two audiences (fleet desk, traffic post).
 
-7 of the 10 connector slots; no Library connectors (the 3.0 Library offered only the Data Simulator, which does not produce AIS-140 packets). The design rule is **physics in code, policy in configuration**: the twin emits numbers only, and every threshold lives in `RULES_JSON` on the Rules deployment, so a new policy goes in through the Condense deployment form without rebuilding the application. Stopping the twin mid-descent and starting it again rebuilds the same state from its topic, with no card raised twice (the kill test in the video).
+7 of the 10 connector slots; no Library connectors (none of the 3.0 Library's connectors, such as the Data Simulator or the Scania, NATS and MongoDB bridges, speaks AIS-140). The design rule is **physics in code, policy in configuration**: the twin emits numbers only, and every threshold lives in `RULES_JSON` on the Rules deployment, so a new policy goes in through the Condense deployment form without rebuilding the application. The Kafka login and the backend token are Password-type variables with no default, typed into each deployment and never stored in the repository.
+
+**Measured on Condense (29 Nov 2026).** One demo run: 346 raw packets → 340 typed events + 6 to the dead-letter topic (the tunnel) → 340 zoned → 340 brake states → 5 fleet alerts and 4 traffic-post alerts; the backend accepted all 689 records and rejected none. From the simulator sending a packet to the brake twin's decision took a median of 7 ms (95% within 11 ms) across three Kafka hops; alerts took 8–13 ms. **Kill test:** about 40 s into a run, with trucks mid-descent, the Brake twin deployment was replaced (Edit → Save swaps the pod; its Observability tab shows the old and the new pod). The new pod started with empty memory, replayed its input topic and carried each truck's heat over; the backend dropped the 97 replayed states as duplicates and accepted 689 records, the same as an uninterrupted run, and no card was raised twice. The video shows both runs.
 
 ## Stack
 
@@ -37,7 +37,7 @@ JavaScript on Node 22 with one dependency (kafkajs) for every Condense applicati
 - **Two calibrations that disagree.** A card goes out only when both agree (FADE_RISK when both pass 500 °F; OVERSPEED against the optimistic safe speed). AMBER trucks are shown but not called, so the desk isn't asked to phone drivers on a guess.
 - **Sped-up demo runs.** Packets in a sped-up run are dated back, or the parser would reject them as stamped in the future.
 - **Platform limits.** An application's publish type is fixed when it is created, so 7 stages are 3 applications deployed 7 times with different settings. Topics have exactly 2 partitions and keep records for 30 minutes, which bounds how far a restart can replay.
-<!-- TODO(submit): add anything found while deploying on Condense. -->
+- **Found while deploying.** The team's Kafka login can read and write topics but not create them, so the 7 topics were created in the Kafka dashboard. A simulator that exits after its run would be restarted by Condense in a loop, so it idles after one run and a new run is a redeploy. The deployment view has no stop button, so the kill test replaces the pod, which is a harder test than a pause: the new process starts cold. Draft applications idle for 3 hours are deleted, so each was published as soon as its build passed.
 
 ## Limitations
 
