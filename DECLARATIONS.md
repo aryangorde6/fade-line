@@ -29,9 +29,9 @@ All trucks, loads, drivers, IMEIs, registrations and tracker packets are **synth
 | IBM Plex Sans and Mono, on the video's title cards | Installed font | SIL Open Font License 1.1 |
 | 6 illustrations in the video (ghat road, ghat from above, fleet desk, cab, roadside sign, wheel) | Generated before the build window with Google Gemini 3 Pro Image (Vertex AI) from our prompts; labelled on screen as AI-generated illustrations | Google's generative AI terms; not photos of real places or events |
 | Narration | ElevenLabs text-to-speech, library voice "Ruhaan – Clear, Loud and Cheerful" (`eleven_multilingual_v2`), from our script; the parts that don't depend on the build were rendered before the window | ElevenLabs Starter plan (commercial use) |
-| Video title cards | Rendered by our own script before the window | Ours |
-| Screen recordings | Recorded by us during the build | Ours |
-| Music | <!-- TODO(submit): "None", or title, artist and licence (credit it in the video too) --> | |
+| Video title cards | Rendered by our own script before the window (the tracker-sentence card during it) | Ours |
+| Screen recordings | Recorded during the build on 29 Nov 2026: the three screens with Playwright, the Condense console with GNOME's screen recorder (cropped so no browser or account details show) | Ours |
+| Music | None: the video has narration only | |
 
 The organisers confirmed on 25 Nov 2026 that video assets made before the window are allowed if declared; the ones above are.
 
@@ -41,9 +41,9 @@ The organisers confirmed on 25 Nov 2026 that video assets made before the window
 
 | Tool | What it produced | How it was checked |
 |---|---|---|
-| Claude Code (Anthropic), including a design-review skill | The code and tests, to my direction; first drafts of the README, the architecture notes, this write-up and the Condense deploy sheet; research and planning notes before the event (no code before the window) | 65 automated tests, including the brake model against hand-computed values from the FHWA paper and the whole demo story end to end; the full chain run end to end; the screens checked in a browser at 1280×720 and 1920×1080; my walkthrough of the core files <!-- TODO(submit): do the walkthrough before submitting --> |
+| Claude Code (Anthropic), including a design-review skill | The code and tests, to my direction; first drafts of the README, the architecture notes, this write-up and the Condense deploy sheet; research and planning notes before the event (no code before the window); at my direction, it also clicked through the Condense console to deploy and restart the stages and recorded the demo footage (I typed every login myself) | 65 automated tests, including the brake model against hand-computed values from the FHWA paper and the whole demo story end to end; the full chain run end to end; the screens checked in a browser at 1280×720 and 1920×1080; my walkthrough of the core files <!-- TODO(submit): do the walkthrough before submitting --> |
 | Google Gemini 3 Pro Image | The 6 illustrations | Each checked at full size for unreadable text, number plates and logos, and labelled as AI-generated |
-| ElevenLabs (text-to-speech) | The narration audio | Listened to in full; place names respelled where the voice got them wrong (Navale, Katraj) |
+| ElevenLabs (text-to-speech) | The narration audio | Listened to in full; place names respelled where the voice got them wrong (Navale, Katraj, Adoshi) |
 | Google Cloud Text-to-Speech | Voice and pronunciation tests before the event | Not in the final video |
 | Google Gemini 3.5 Flash | Transcriptions of test narration, to check how place names were pronounced | A hint only; the final check was by ear |
 
