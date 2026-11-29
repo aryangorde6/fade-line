@@ -37,11 +37,9 @@ The organisers confirmed on 25 Nov 2026 that video assets made before the window
 
 ## AI tools
 
-<!-- TODO(submit): Aryan reads this section and confirms it is true, in his own words where needed. -->
-
 | Tool | What it produced | How it was checked |
 |---|---|---|
-| Claude Code (Anthropic), including a design-review skill | The code and tests, to my direction; first drafts of the README, the architecture notes, this write-up and the Condense deploy sheet; research and planning notes before the event (no code before the window); at my direction, it also clicked through the Condense console to deploy and restart the stages and recorded the demo footage (I typed every login myself) | 65 automated tests, including the brake model against hand-computed values from the FHWA paper and the whole demo story end to end; the full chain run end to end; the screens checked in a browser at 1280×720 and 1920×1080; my walkthrough of the core files <!-- TODO(submit): do the walkthrough before submitting --> |
+| Claude Code (Anthropic), including a design-review skill | The code and tests, to my direction; first drafts of the README, the architecture notes, this write-up and the Condense deploy sheet; research and planning notes before the event (no code before the window); at my direction, it also clicked through the Condense console to deploy and restart the stages and recorded the demo footage (I typed every login myself) | 65 automated tests, including the brake model against hand-computed values from the FHWA paper and the whole demo story end to end; the full chain run end to end; the screens checked in a browser at 1280×720 and 1920×1080; my walkthrough of the core files |
 | Google Gemini 3 Pro Image | The 6 illustrations | Each checked at full size for unreadable text, number plates and logos, and labelled as AI-generated |
 | ElevenLabs (text-to-speech) | The narration audio | Listened to in full; place names respelled where the voice got them wrong (Navale, Katraj, Adoshi) |
 | Google Cloud Text-to-Speech | Voice and pronunciation tests before the event | Not in the final video |

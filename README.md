@@ -6,7 +6,7 @@ Fade Line gives every heavy truck on a mountain descent (a *ghat*) a live brake-
 
 **What is simulated:** the trucks, their loads, their drivers and their trackers (three demo trucks, fake IMEIs and registrations). **What is real:** the AIS-140 `$,NRM` packet format, the road (OpenStreetMap geometry and SRTM elevation of the Mumbai-bound Expressway descent past the Adoshi tunnel) and the physics (the US Federal Highway Administration's published brake-temperature model, under two calibrations).
 
-Built for Configure 2026 by team CFG-T8UB.
+Built for Configure 2026 by team CFG-T8UB. **Demo video (2:48): https://youtu.be/uGHf_-6FHTI**
 
 ## Status
 
@@ -62,8 +62,8 @@ In the Adoshi tunnel (km 5.8–6.1) the trackers lose GPS; those 6 packets go to
 
 ```mermaid
 flowchart LR
-  SIM["AIS-140 truck simulator<br/>Input connector app"]
   subgraph CONDENSE["Condense workspace · shared Kafka, every topic and group prefixed aryan-gorde_"]
+    SIM["AIS-140 truck simulator<br/>Input connector app"]
     PARSER["Parser<br/>Transform app"]
     ZONE["Zone<br/>Transform app"]
     TWIN["Brake twin<br/>Transform app, stateful"]
