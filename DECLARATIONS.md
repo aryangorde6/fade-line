@@ -45,7 +45,7 @@ The organisers confirmed on 25 Nov 2026 that video assets made before the window
 | Google Cloud Text-to-Speech | Voice and pronunciation tests before the event | Not in the final video |
 | Google Gemini 3.5 Flash | Transcriptions of test narration, to check how place names were pronounced | A hint only; the final check was by ear |
 
-I have used Claude Code, and every decision is mine and I can explain everything.
+I have used Claude Code. Every decision is mine; Claude Code helped with the coding and the video, and wrote the first drafts listed in the table above. I can explain everything.
 
 **My decisions:** the problem and the user (Fade Line, chosen from the shortlist), keeping it at kickoff and continuing past the Saturday checkpoint, the architecture and the brake model with its two calibrations (proposed with Claude Code and approved by me), the alert policy, the look of the screens (I directed each pass and chose the final one), the narration voice and spellings, and what the project claims and labels as simulated.
 
