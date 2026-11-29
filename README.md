@@ -13,7 +13,7 @@ Built for Configure 2026 by team CFG-T8UB.
 - **Code:** the whole pipeline (simulator, parser, zone, brake twin, rules, two outputs), the backend and the three screens are written and tested (`npm test`: 65 tests).
 - **Write-up and declarations:** [`docs/WRITEUP.md`](docs/WRITEUP.md), [`DECLARATIONS.md`](DECLARATIONS.md).
 - **Backend and screens:** live at https://fade-line-641776536530.asia-south1.run.app (fleet desk at `/`, traffic post at `/police.html`, roadside sign at `/sign`, pipe check at `/pipe.html`).
-- **On Condense:** not deployed yet; waiting for the hackathon workspace. The deployment is written out step by step in [`deploy/condense.md`](deploy/condense.md).
+- **On Condense:** running. 3 applications (`fadelinesim`, `fadelinetransform`, `fadelineout`) deployed 7 times in the team workspace: simulator, parser, zone, brake twin, rules, fleet desk output, traffic post output. First full run on 29 Nov 2026 at 1:15 PM IST: 346 packets in, 340 events, 6 to the dead-letter topic (the tunnel), 340 brake states, 5 fleet alerts and 4 traffic-post alerts, 689 records accepted by the backend with none rejected. That run is recorded in `public/recorded/run.json` and plays at `/?replay`. The deployment steps are in [`deploy/condense.md`](deploy/condense.md).
 
 ## The problem
 
